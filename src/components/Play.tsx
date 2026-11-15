@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-// All the interactive bits: the kinetic name and the five exhibits.
+// All the interactive bits: the five exhibits and the two moments (liquid statement, marquee pause).
 // ponytail: plain DOM against the ids in page.tsx, one effect, one cleanup. Split into components if a stage grows state React needs to see.
 export default function Play() {
   useEffect(() => {
@@ -29,24 +29,6 @@ export default function Play() {
     const observe = (el: Element, fn: (visible: boolean) => void, threshold = 0) => {
       const io = new IntersectionObserver(es => es.forEach(e => fn(e.isIntersecting)), { threshold })
       io.observe(el); observers.push(io)
-    }
-
-    // ── hero: each letter is light at rest and swells to full weight as the cursor comes near ──
-    {
-      const top = $('top'), letters = [...top.querySelectorAll<HTMLElement>('.name i')]
-      let mouse: { x: number; y: number } | null = null
-      const weights = (t: number) => letters.forEach((el, i) => {
-        let wt
-        if (mouse) {
-          const r = el.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - mouse.x, r.top + r.height / 2 - mouse.y)
-          wt = 900 - 760 * Math.min(1, d / 520)
-        } else wt = 520 + 380 * Math.sin(t * 1.1 - i * .7) // at rest a slow wave runs through the name
-        el.style.fontVariationSettings = `'wght' ${wt.toFixed(0)}`
-      })
-      const loop = (now: number) => { weights(now / 1000); frame(loop) }
-      on(top, 'pointermove', (e: PointerEvent) => { mouse = { x: e.clientX, y: e.clientY }; if (reduce) weights(0) })
-      on(top, 'pointerleave', () => { mouse = null; if (reduce) weights(0) })
-      if (reduce) weights(0); else frame(loop)
     }
 
     // ── 01 hold to unlock; let go and it falls back to locked ──
@@ -199,6 +181,29 @@ export default function Play() {
       on(window, 'resize', setup)
       const loop = () => { if (visible && edges.length) draw(); frame(loop) }
       if (!reduce) frame(loop)
+    }
+
+    // ── statement moment: the headline ripples like water under the pointer, settles in ~1 s ──
+    {
+      const h2 = document.querySelector<HTMLElement>('.intro h2')!, map = $('liquidMap') as unknown as SVGElement
+      let target = 0, cur = 0, raf = 0
+      const loop = () => {
+        cur += (target - cur) * .12; target *= .92
+        const still = cur < .2 && target < .2
+        map.setAttribute('scale', still ? '0' : cur.toFixed(1))
+        raf = still ? 0 : frame(loop)
+      }
+      if (!reduce && matchMedia('(hover: hover)').matches)
+        on(h2, 'pointermove', (e: PointerEvent) => { target = Math.min(60, target + Math.hypot(e.movementX, e.movementY) * .9); if (!raf) raf = frame(loop) })
+    }
+
+    // ── also built: the marquee's pause button ──
+    {
+      const row = $('also'), btn = $('alsoPause')
+      on(btn, 'click', () => {
+        const p = row.classList.toggle('paused')
+        btn.textContent = p ? '▶' : '❚❚'; btn.setAttribute('aria-label', p ? 'Play the row' : 'Pause the row')
+      })
     }
 
     return () => { alive = false; ac.abort(); timers.forEach(clearTimeout); observers.forEach(o => o.disconnect()) }

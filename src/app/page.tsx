@@ -3,19 +3,29 @@ import Play from '@/components/Play'
 const EMAIL = 'lnlohith3@gmail.com'
 const CV = '/Lohith_Prasanna_Resume.pdf'
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const
+const ALSO = [
+  ['https://github.com/lohith-pras/can_decoder', 'a CAN bus decoder', 'Rust'],
+  ['https://github.com/lohith-pras/sprachboot', 'a German tutor', 'FastAPI'],
+  ['https://github.com/lohith-pras/nest', 'an app my flat runs on', 'React'],
+  ['https://github.com/lohith-pras/f1-dashboard', 'my own F1 pit wall', 'FastF1'],
+  ['https://github.com/lohith-pras/prompt_analysis', 'a mirror for my prompting habits', 'DuckDB'],
+] as const
 
 export default function Home() {
   return (
     <>
-      <section id="top" aria-label="Intro">
-        <div className="bar meta">
-          <span>Lohith Tarikere Prasanna</span>
-          <span className="mid">Nürnberg · 49.45° N 11.08° E</span>
-          <nav><a href="#work">Work</a><a href="#hello">Contact</a><a href={CV}>CV</a></nav>
-        </div>
-        <h1 className="name" aria-label="Lohith">
-          <span aria-hidden="true">{[...'Lohith'].map((c, i) => <i key={i}>{c}</i>)}</span>
-        </h1>
+      <header className="bar meta">
+        <span>Lohith Tarikere Prasanna</span>
+        <nav><a href="#work">Work</a><a href="#hello">Contact</a><a href={CV}>CV</a></nav>
+      </header>
+
+      {/* liquid type (statement moment): Play.tsx drives the displacement scale while the pointer moves */}
+      <svg width="0" height="0" className="defs" aria-hidden="true">
+        <filter id="liquid"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves="2" seed="3" /><feDisplacementMap id="liquidMap" in="SourceGraphic" scale="0" /></filter>
+      </svg>
+
+      <section id="top" aria-label="Intro" data-enter>
+        <h1 className="name">Lohith</h1>
         <div className="foot meta">
           <span className="now">Now at Fraunhofer, putting vision models on neuromorphic chips</span>
           <span className="actions">
@@ -129,23 +139,26 @@ export default function Home() {
           </div>
         </article>
 
+        {/* Next + Also built: one screen; side projects run as the marquee moment */}
         <section className="next">
           <h3>Next: radar on neuromorphic chips</h3>
           <div className="side">
             <p className="meta">Where 04 and 05 meet. If you work on radar, spiking networks or both, I’d like to hear what you’re building</p>
             <a className="pill" href={`mailto:${EMAIL}?subject=Radar%20on%20neuromorphic%20chips`}>Ping me</a>
           </div>
-        </section>
-
-        <section className="also">
-          <span className="meta">Also built, for fun</span>
-          <p>
-            <a href="https://github.com/lohith-pras/can_decoder" {...ext}>a CAN bus decoder</a><small>Rust</small>,{' '}
-            <a href="https://github.com/lohith-pras/sprachboot" {...ext}>a German tutor</a><small>FastAPI</small>,{' '}
-            <a href="https://github.com/lohith-pras/nest" {...ext}>an app my flat runs on</a><small>React</small>,{' '}
-            <a href="https://github.com/lohith-pras/f1-dashboard" {...ext}>my own F1 pit wall</a><small>FastF1</small>{' '}
-            and <a href="https://github.com/lohith-pras/prompt_analysis" {...ext}>a mirror for my prompting habits</a><small>DuckDB</small>
-          </p>
+          <div className="also" id="also">
+            <span className="meta">Also built, for fun</span>
+            <div className="mq">
+              <ul className="mq__track">
+                {[0, 1].map(copy => ALSO.map(([href, label, tech]) => (
+                  <li key={copy + href} aria-hidden={copy ? true : undefined}>
+                    <a href={href} tabIndex={copy ? -1 : undefined} {...ext}>{label}</a><small>{tech}</small>
+                  </li>
+                )))}
+              </ul>
+            </div>
+            <button className="mq__pause" id="alsoPause" aria-label="Pause the row">❚❚</button>
+          </div>
         </section>
       </main>
 
