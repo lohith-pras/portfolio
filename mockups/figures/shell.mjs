@@ -84,13 +84,13 @@ export const LOOP = `
 const stage = document.querySelector(".iso-stage"), svg = stage.querySelector("svg"), readout = document.querySelector("[data-readout]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const say = (text) => { if (readout.textContent !== text) readout.textContent = text; stage.setAttribute("aria-description", text); };
-let frame = 0, last = 0, seen = false, visible = false;
+let frame = 0, last = 0, onScreen = false, visible = false;
 ${GATE}
 const loop = (tick) => {
-  const run = () => { visible = seen && !parked; if (!frame && visible) { last = 0; frame = requestAnimationFrame(step); } };
+  const run = () => { visible = onScreen && !parked; if (!frame && visible) { last = 0; frame = requestAnimationFrame(step); } };
   const step = (now) => { const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60; last = now; tick(dt); frame = visible ? requestAnimationFrame(step) : 0; };
   gate.push(run);
-  new IntersectionObserver((e) => { seen = e[e.length - 1].isIntersecting; run(); }).observe(stage);
+  new IntersectionObserver((e) => { onScreen = e[e.length - 1].isIntersecting; run(); }).observe(stage);
   return run;
 };
 `;
