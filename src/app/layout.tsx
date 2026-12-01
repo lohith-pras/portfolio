@@ -1,13 +1,11 @@
 import type { Metadata } from 'next'
-import { Big_Shoulders, Instrument_Serif, JetBrains_Mono } from 'next/font/google'
+import { Space_Grotesk, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
-// Big Shoulders for the name and titles (variable weight drives the hero),
-// Instrument Serif italic for my own voice, JetBrains Mono for the small facts.
-const display = Big_Shoulders({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
-const serif = Instrument_Serif({ weight: '400', style: ['normal', 'italic'], subsets: ['latin'], variable: '--font-serif', display: 'swap' })
-const mono = JetBrains_Mono({ weight: ['400', '500'], subsets: ['latin'], variable: '--font-mono', display: 'swap' })
+// Space Grotesk for headings, Satoshi (Fontshare, linked below) for body, Geist Mono for labels.
+const display = Space_Grotesk({ weight: ['500'], subsets: ['latin'], variable: '--font-display', display: 'swap' })
+const mono = Geist_Mono({ weight: ['400'], subsets: ['latin'], variable: '--font-mono', display: 'swap' })
 
 const BASE = 'https://lohith-pras.vercel.app'
 const title = 'Lohith Tarikere Prasanna'
@@ -40,9 +38,21 @@ const jsonLd = {
   sameAs: ['https://github.com/lohith-pras', 'https://www.linkedin.com/in/loh-pras'],
 }
 
+// Decided before first paint so the page height doesn't jump when the deck script arrives.
+// Must match DECK in components/Motion.tsx.
+const deckScript = `if(matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 680px)').matches)document.documentElement.classList.add('deck')`
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: deckScript }} />
+        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+        {/* ponytail: Satoshi from Fontshare's CDN; self-host the woff2 files to drop the third-party request */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500&display=swap" />
+      </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}
