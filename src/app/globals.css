@@ -116,15 +116,21 @@ section { padding: clamp(96px, 14vh, 160px) 0; }
 
 /* ── deck (desktop): the section pins and every card fits the viewport whole; Motion.tsx drives it ── */
 .deckbar { display: none; }
-html.deck #work { height: 100svh; padding: calc(var(--bar) + 32px) 0 48px; }
+html.deck #work { height: 100svh; padding: calc(var(--bar) + clamp(16px, 3.5vh, 32px)) 0 clamp(20px, 5vh, 48px); }
 html.deck #work > .wrap { max-width: none; height: 100%; display: flex; flex-direction: column; padding: 0 24px; }
 html.deck .head { margin-bottom: 0; align-items: center; } html.deck .head h2 { font-size: clamp(30px, 3vw, 44px); } html.deck .head p { display: none; }
 html.deck .deckbar { display: flex; align-items: center; gap: 16px; font: 400 12px/1 var(--mono); color: var(--ink-2); }
 .deckbar [data-count] { min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; } .deckbar [data-count] b { color: var(--accent); font-weight: 400; }
 .deckbar .segs { display: flex; gap: 4px; } .deckbar .segs i { width: 40px; height: 3px; border-radius: 2px; background: rgb(255 255 255 / .12); overflow: hidden; }
 .deckbar .segs i::after { content: ''; display: block; height: 100%; background: var(--accent); transform: scaleX(var(--f, 0)); transform-origin: 0 50%; }
-html.deck .stack { position: relative; flex: 1; min-height: 0; margin-top: 72px; display: block; } /* room for the two cards peeking above */
+html.deck .stack { position: relative; flex: 1; min-height: 0; margin-top: clamp(56px, 8vh, 72px); display: block; } /* room for the two cards peeking above */
 html.deck .project { position: absolute; inset: 0; height: auto; min-height: 0; max-height: none; }
+@media (max-height: 760px) { /* short laptop screens: tighter cells so the deck card still fits whole */
+  html.deck .cell:not(.fig) { padding: 16px 18px; }
+  html.deck .cell h3 { font-size: clamp(24px, 2.1vw, 32px); }
+  html.deck .cell .what { margin-top: 8px; font-size: 14px; line-height: 1.5; }
+  html.deck .cell .big b { font-size: clamp(40px, 4vw, 60px); }
+}
 
 /* ── next ── */
 .next { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: clamp(32px, 6vw, 96px); }

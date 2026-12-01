@@ -56,7 +56,10 @@ export default function Motion() {
     }
 
     // ── deck: the section pins and fills the screen; scrolling peels the front card off and the stack steps up.
-    // ponytail: decided once per load; resizing across the breakpoint keeps the mode until reload.
+    // ponytail: the deck/stack choice is made once per load; crossing the breakpoint (resize, tablet rotation) reloads.
+    const deckMq = matchMedia(DECK), relayout = () => location.reload()
+    deckMq.addEventListener('change', relayout)
+    cleanups.push(() => deckMq.removeEventListener('change', relayout))
     let killed = false, revert = () => {}
     if (deck) {
       Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([{ gsap }, { ScrollTrigger }]) => {
