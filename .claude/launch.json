@@ -32,6 +32,18 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "mockups",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4500",
+        "-d",
+        "mockups"
+      ],
+      "port": 4500
     }
   ]
 }
