@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import { Space_Grotesk, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
+import { BASE } from '@/site'
 
 // Space Grotesk for headings, Satoshi (Fontshare, linked below) for body, Geist Mono for labels.
 const display = Space_Grotesk({ weight: ['500'], subsets: ['latin'], variable: '--font-display', display: 'swap' })
 const mono = Geist_Mono({ weight: ['400'], subsets: ['latin'], variable: '--font-mono', display: 'swap' })
 
-const BASE = 'https://lohith-pras.vercel.app'
 const title = 'Lohith Tarikere Prasanna'
 const description =
   'I research intelligent sensing at the boundary of 6G communications and autonomous driving. M.Sc. student at FAU; built production AI tools at NI Dresden and worked on embedded systems at Delta X Automotive.'
@@ -56,7 +55,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}
-        <Analytics />
       </body>
     </html>
   )

@@ -1,0 +1,5 @@
+# The site used to live at /en and /de; keep old links working.
+/en      /  301
+/de      /  301
+/en/*    /  301
+/de/*    /  301

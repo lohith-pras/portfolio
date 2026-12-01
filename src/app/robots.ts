@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next'
 
-const BASE = 'https://lohith-pras.vercel.app'
+import { BASE } from '@/site'
+
+export const dynamic = 'force-static'
 
 export default function robots(): MetadataRoute.Robots {
   return {
