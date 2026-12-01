@@ -1,12 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // The site used to live at /en and /de; keep old links working.
-  async redirects() {
-    return [
-      { source: '/:locale(en|de)', destination: '/', permanent: true },
-      { source: '/:locale(en|de)/:path*', destination: '/', permanent: true },
-    ]
-  },
+  // Static export for Cloudflare Pages: `bun run build` writes plain files to out/.
+  // Old /en and /de links are redirected by public/_redirects (Pages reads it at the edge).
+  output: 'export',
 }
 
 export default nextConfig
