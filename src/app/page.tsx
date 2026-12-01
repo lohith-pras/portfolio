@@ -1,168 +1,175 @@
-import Play from '@/components/Play'
+import Motion from '@/components/Motion'
 
 const EMAIL = 'lnlohith3@gmail.com'
 const CV = '/Lohith_Prasanna_Resume.pdf'
+const LINKEDIN = 'https://www.linkedin.com/in/loh-pras'
+const GITHUB = 'https://github.com/lohith-pras'
 const ext = { target: '_blank', rel: 'noopener noreferrer' } as const
 
+type Project = {
+  fig: string; figTitle: string; title: string; what: string
+  big?: string; bigNote?: string; meter?: number; chips?: string[]; now?: boolean
+  meta: [string, React.ReactNode][]
+}
+
+const PROJECTS: Project[] = [
+  {
+    fig: 'always-locked', figTitle: 'Interactive: Hold to unlock', title: 'Always locked',
+    what: 'An electric scooter that only wakes for your fingerprint, and goes back to locked on its own.',
+    big: '2', bigNote: 'prototype vehicles, on ESP32',
+    meta: [['Where', 'Delta X Automotive, Bengaluru'], ['When', '2022–23'], ['On', 'ESP32, 2 prototype vehicles']],
+  },
+  {
+    fig: 'test-records', figTitle: 'Interactive: Two trays race to find the failing record', title: 'Ten minutes to one',
+    what: 'RF test data at NI that engineers can just ask questions of, fast enough to stay in the conversation.',
+    big: '30×', bigNote: 'one failure lookup, sped up',
+    meta: [['Where', 'NI, Dresden'], ['When', 'Oct 2025 – Mar 2026'], ['Did', 'Faster queries, statistics, an AI layer']],
+  },
+  {
+    fig: 'constellation', figTitle: 'Interactive: Noise smears a constellation', title: 'Name that signal',
+    what: 'A model that hears a raw waveform and says how it was modulated. Turn the noise up to see why that’s hard.',
+    big: '83.6%', bigNote: 'right on clean signals', meter: 83.6,
+    meta: [['What', 'Side project, open source'], ['Code', <a key="c" className="ul" href="https://github.com/lohith-pras/modulation-classifier" {...ext}>github.com/lohith-pras</a>]],
+  },
+  {
+    fig: 'isac', figTitle: 'Interactive: Four masts track a car and serve two handsets', title: 'Sense and talk at once',
+    what: 'Radio nodes that track a moving target and serve their users with the same signal.',
+    big: '4 + 2', bigNote: 'nodes sensing · users served',
+    meta: [['Where', 'FAU research project'], ['When', '2026'], ['Next', 'The problem is non-convex, so a deep RL agent']],
+  },
+  {
+    fig: 'spikes', figTitle: 'Interactive: Frames versus spikes on a pin board', title: 'Frames into spikes', now: true,
+    what: 'Vision models rebuilt as spiking networks, so a tiny chip only reacts to what changes.',
+    chips: ['AKD1500', 'Nicla Vision', 'Brainboard'],
+    meta: [['Where', 'Fraunhofer, now'], ['On', 'AKD1500, Nicla Vision, Brainboard']],
+  },
+]
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const DIGITS = Array.from({ length: 20 }, (_, k) => k % 10).join('\n') // 0–9 twice, so every digit spins a full turn
+
+// Words split into letters server-side so the rise is a CSS animation (compositor, no JS on the load path).
+function Rise({ text, start = 0 }: { text: string; start?: number }) {
+  let i = start
+  return text.split(' ').map((word, w) => (
+    <span key={w}>
+      {w > 0 && ' '}
+      <span className="mask" aria-hidden="true">{[...word].map((ch, c) => <span key={c} className="ch" style={{ '--i': i++ } as React.CSSProperties}>{ch}</span>)}</span>
+    </span>
+  ))
+}
+
+// Numbers render as their final value; once motion is armed, each digit column spins in when its card is seen.
+function Odometer({ value }: { value: string }) {
+  let k = 0
+  return (
+    <b aria-label={value}>
+      {[...value].map((ch, i) => /\d/.test(ch)
+        ? <span key={i} className="odo" aria-hidden="true"><span style={{ '--d': ch, '--k': k++ } as React.CSSProperties}>{DIGITS}</span></span>
+        : <span key={i} aria-hidden="true">{ch}</span>)}
+    </b>
+  )
+}
+
 export default function Home() {
+  const n = PROJECTS.length
   return (
     <>
-      <section id="top" aria-label="Intro">
-        <div className="bar meta">
-          <span>Lohith Tarikere Prasanna</span>
-          <span className="mid">Nürnberg · 49.45° N 11.08° E</span>
-          <nav><a href="#work">Work</a><a href="#hello">Contact</a><a href={CV}>CV</a></nav>
+      <header className="bar">
+        <div className="wrap">
+          <a href="#top">Lohith Tarikere Prasanna</a>
+          <nav><a href="#work">Work</a><a href="#next">Next</a><a href="#hello">Contact</a></nav>
         </div>
-        <h1 className="name" aria-label="Lohith">
-          <span aria-hidden="true">{[...'Lohith'].map((c, i) => <i key={i}>{c}</i>)}</span>
-        </h1>
-        <div className="foot meta">
-          <span className="now">Now at Fraunhofer, putting vision models on neuromorphic chips</span>
-          <span className="actions">
-            <a className="pill pill--hot" href={`mailto:${EMAIL}`}>Say hello</a>
-            <a className="pill" href="https://www.linkedin.com/in/loh-pras" {...ext}>LinkedIn</a>
-          </span>
+      </header>
+
+      <main id="top">
+        <div className="wrap hero">
+          <div className="hero-main">
+            <div>
+              <p className="label fade">Signal processing · ML · Embedded</p>
+              <h1 className="display" aria-label="Lohith Tarikere Prasanna">
+                <span className="line"><Rise text="Lohith Tarikere" /></span>
+                <em className="line"><Rise text="Prasanna" start={14} /></em>
+              </h1>
+              <p className="lede in" style={{ '--d': 0 } as React.CSSProperties}>Now at Fraunhofer, putting vision models on neuromorphic chips.</p>
+              <div className="ctas in" style={{ '--d': 1 } as React.CSSProperties}>
+                <a className="link primary" href="#hello">Say hello <span className="arr" aria-hidden="true">→</span></a>
+                <a className="link" href="#work">Selected work</a>
+                <a className="link" href={LINKEDIN} {...ext}>LinkedIn</a>
+                <a className="link" href={CV}>CV</a>
+              </div>
+            </div>
+          </div>
+          <div className="facts in" style={{ '--d': 2 } as React.CSSProperties}>
+            <div><span className="label">Now</span><p>Fraunhofer · spiking networks</p></div>
+            <div><span className="label">Before</span><p>NI · RF test analytics</p></div>
+            <div><span className="label">Open to</span><p className="status">Werkstudent roles</p></div>
+          </div>
         </div>
-      </section>
 
-      <main>
-        <section className="intro" id="work">
-          <h2>Five things I made signals do</h2>
-          <p className="voice">Each one takes ten seconds. Press, drag, slide</p>
-        </section>
-
-        {/* 01 · Delta X: the lock that falls back to locked */}
-        <article className="ex">
-          <span className="ex__no">01</span>
-          <div className="ex__text">
-            <h3>Always locked</h3>
-            <p className="voice">An electric scooter that only wakes for your fingerprint, and goes back to locked on its own</p>
-            <dl className="meta"><dt>Where</dt><dd>Delta X Automotive, Bengaluru</dd><dt>When</dt><dd>2022–23</dd><dt>On</dt><dd>ESP32, 2 prototype vehicles</dd></dl>
-          </div>
-          <div className="ex__stage">
-            <span className="hint meta">Hold the print</span>
-            <div className="lock" id="lock">
-              <span className="lock__state" id="lockState">Locked</span>
-              <button className="finger" id="finger" aria-label="Hold to unlock">
-                <svg viewBox="0 0 112 112" aria-hidden="true">
-                  <circle className="ring" id="ring" cx="56" cy="56" r="52" />
-                  <g className="print">
-                    <path d="M36 70c0-14 9-26 20-26s20 12 20 26" /><path d="M42 74c0-12 6-22 14-22s14 10 14 22" />
-                    <path d="M48 78c0-10 3-18 8-18s8 8 8 18" /><path d="M56 68v16" /><path d="M30 62c3-18 14-28 26-28s23 10 26 28" />
-                    <path d="M38 40c5-5 11-8 18-8s13 3 18 8" />
-                  </g>
-                </svg>
-              </button>
+        <section id="work">
+          <div className="streaks" aria-hidden="true" />
+          <div className="wrap">
+            <div className="head">
+              <h2 className="display reveal"><span className="mask"><span className="ln">Selected work<span className="dot">.</span></span></span></h2>
+              <p>Five things I made signals do.</p>
+              <div className="deckbar" aria-hidden="true">
+                <span data-count><b>01</b> / {pad(n)}</span>
+                <span className="segs">{PROJECTS.map((_, i) => <i key={i} style={i ? undefined : { '--f': 1 } as React.CSSProperties} />)}</span>
+              </div>
             </div>
-            <span className="ctrl meta" id="lockNote">Let go and it locks again</span>
-          </div>
-        </article>
-
-        {/* 02 · NI: ten minutes down to under one */}
-        <article className="ex">
-          <span className="ex__no">02</span>
-          <div className="ex__text">
-            <h3>Ten minutes to one</h3>
-            <p className="voice">RF test data at NI that engineers can just ask questions of, fast enough to stay in the conversation</p>
-            <dl className="meta"><dt>Where</dt><dd>NI, Dresden</dd><dt>When</dt><dd>Oct 2025 – Mar 2026</dd><dt>Did</dt><dd>Faster queries, statistics, an AI layer</dd></dl>
-          </div>
-          <div className="ex__stage">
-            <span className="hint meta">One failure lookup, sped up 30×</span>
-            <div className="race" id="race">
-              <div className="lane"><div className="lane__top"><span className="meta">Before</span><b id="tBefore">0:00</b></div><div className="track"><div className="fill" id="fBefore" /></div></div>
-              <div className="lane fast"><div className="lane__top"><span className="meta">After</span><b id="tAfter">0:00</b></div><div className="track"><div className="fill" id="fAfter" /></div></div>
+            <div className="stack">
+              {PROJECTS.map((p, i) => (
+                <article key={p.fig} className="project" style={{ zIndex: n - i }} aria-labelledby={`p${i + 1}`}>
+                  <div className="grid">
+                    <div className="cell fig"><iframe src={`/figures/${p.fig}.html`} title={p.figTitle} loading="lazy" /></div>
+                    <div className="cell title">
+                      <div className="top"><span className="label">{pad(i + 1)} / {pad(n)}</span>{p.now && <span className="label status">now</span>}</div>
+                      <div><h3 className="display" id={`p${i + 1}`}>{p.title}</h3><p className="what">{p.what}</p></div>
+                    </div>
+                    <div className="cell metric">
+                      {p.chips
+                        ? <div className="chips">{p.chips.map(c => <span key={c}>{c}</span>)}</div>
+                        : <div className="big"><Odometer value={p.big!} /><em>{p.bigNote}</em>{p.meter && <div className="meter"><i style={{ width: `${p.meter}%` }} /></div>}</div>}
+                    </div>
+                    <div className="cell meta"><dl>{p.meta.map(([dt, dd]) => [<dt key={dt}>{dt}</dt>, <dd key={dt + 'd'}>{dd}</dd>])}</dl></div>
+                  </div>
+                  <i className="shade" aria-hidden="true" />
+                </article>
+              ))}
             </div>
-            <div className="ctrl"><button className="pill" id="raceBtn">Run it again</button></div>
-          </div>
-        </article>
-
-        {/* 03 · side project: modulation classifier */}
-        <article className="ex">
-          <span className="ex__no">03</span>
-          <div className="ex__text">
-            <h3>Name that signal</h3>
-            <p className="voice">A model that hears a raw waveform and says how it was modulated. Turn the noise up to see why that’s hard</p>
-            <dl className="meta"><dt>What</dt><dd>Side project, open source</dd><dt>Score</dt><dd>83.6% right on clean signals</dd><dt>Code</dt><dd><a href="https://github.com/lohith-pras/modulation-classifier" {...ext}>github.com/lohith-pras</a></dd></dl>
-          </div>
-          <div className="ex__stage">
-            <canvas className="play" id="iq" aria-label="Constellation diagram" />
-            <span className="hint meta">I/Q constellation</span>
-            <span className="big-ro" id="snrRo">20 dB</span>
-            <div className="ctrl">
-              <span className="seg" role="group" aria-label="Modulation">
-                <button aria-pressed="true" data-m="qpsk">QPSK</button><button aria-pressed="false" data-m="bpsk">BPSK</button><button aria-pressed="false" data-m="qam16">16-QAM</button>
-              </span>
-              <label className="meta snr">Noisy<input id="snr" type="range" min="0" max="20" defaultValue="20" aria-label="Signal to noise ratio" />Clean</label>
-            </div>
-          </div>
-        </article>
-
-        {/* 04 · FAU research: sense and talk at once */}
-        <article className="ex">
-          <span className="ex__no">04</span>
-          <div className="ex__text">
-            <h3>Sense and talk at once</h3>
-            <p className="voice">Radio nodes that track a moving target and serve their users with the same signal</p>
-            <dl className="meta"><dt>Where</dt><dd>FAU research project</dd><dt>When</dt><dd>2026</dd><dt>Next</dt><dd>The problem is non-convex, so a deep RL agent</dd></dl>
-          </div>
-          <div className="ex__stage">
-            <canvas className="play" id="isac" aria-label="Radio nodes sensing a target while serving two users" />
-            <span className="hint meta">Drag the target</span>
-            <span className="cap meta">4 nodes sensing · 2 users served</span>
-          </div>
-        </article>
-
-        {/* 05 · Fraunhofer: frames into spikes */}
-        <article className="ex">
-          <span className="ex__no">05</span>
-          <div className="ex__text">
-            <h3>Frames into spikes</h3>
-            <p className="voice">Vision models rebuilt as spiking networks, so a tiny chip only reacts to what changes</p>
-            <dl className="meta"><dt>Where</dt><dd>Fraunhofer, now</dd><dt>On</dt><dd>AKD1500, Nicla Vision, Brainboard</dd></dl>
-          </div>
-          <div className="ex__stage">
-            <canvas className="play" id="spk" aria-label="A shape shown as a full frame or as spikes" />
-            <span className="hint meta">Same picture, two ways to see it</span>
-            <div className="ctrl">
-              <span className="seg" role="group" aria-label="View"><button aria-pressed="false" data-v="frame">Frame</button><button aria-pressed="true" data-v="spikes">Spikes</button></span>
-            </div>
-          </div>
-        </article>
-
-        <section className="next">
-          <h3>Next: radar on neuromorphic chips</h3>
-          <div className="side">
-            <p className="meta">Where 04 and 05 meet. If you work on radar, spiking networks or both, I’d like to hear what you’re building</p>
-            <a className="pill" href={`mailto:${EMAIL}?subject=Radar%20on%20neuromorphic%20chips`}>Ping me</a>
           </div>
         </section>
 
-        <section className="also">
-          <span className="meta">Also built, for fun</span>
-          <p>
-            <a href="https://github.com/lohith-pras/can_decoder" {...ext}>a CAN bus decoder</a><small>Rust</small>,{' '}
-            <a href="https://github.com/lohith-pras/sprachboot" {...ext}>a German tutor</a><small>FastAPI</small>,{' '}
-            <a href="https://github.com/lohith-pras/nest" {...ext}>an app my flat runs on</a><small>React</small>,{' '}
-            <a href="https://github.com/lohith-pras/f1-dashboard" {...ext}>my own F1 pit wall</a><small>FastF1</small>{' '}
-            and <a href="https://github.com/lohith-pras/prompt_analysis" {...ext}>a mirror for my prompting habits</a><small>DuckDB</small>
-          </p>
+        <section id="next">
+          <div className="wrap next">
+            <div><p className="label">Next</p><h2 className="display reveal"><span className="mask"><span className="ln">Radar on neuromorphic chips<span className="dot">.</span></span></span></h2></div>
+            <p>Where 04 and 05 meet. If you work on radar, spiking networks or both, I’d like to hear what you’re building.</p>
+          </div>
+        </section>
+
+        <section id="hello" className="contact">
+          <div className="wrap">
+            <p className="label">Contact</p>
+            <a className="big display reveal" href={`mailto:${EMAIL}`} aria-label={`Say hello: email ${EMAIL}`}><Rise text="Say" /> <em><Rise text="hello" start={3} /></em></a>
+            <p className="sub">Open to Werkstudent roles in signal processing, ML and embedded.</p>
+          </div>
         </section>
       </main>
 
-      <footer id="hello">
-        <a className="hello" href={`mailto:${EMAIL}`}>Say hello</a>
-        <div className="row meta">
-          <span>
+      <footer>
+        <div className="wrap label">
+          <span>© 2026 Lohith Tarikere Prasanna</span>
+          <nav>
             <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-            <a href="https://www.linkedin.com/in/loh-pras" {...ext}>LinkedIn</a>
-            <a href="https://github.com/lohith-pras" {...ext}>GitHub</a>
+            <a href={LINKEDIN} {...ext}>LinkedIn</a>
+            <a href={GITHUB} {...ext}>GitHub</a>
             <a href={CV}>CV</a>
-          </span>
-          <span>Open to Werkstudent roles in signal processing, ML and embedded</span>
+          </nav>
         </div>
       </footer>
 
-      <Play />
+      <Motion />
     </>
   )
 }
