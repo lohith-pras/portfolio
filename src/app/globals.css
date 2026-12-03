@@ -3,7 +3,7 @@
    the load-time motion is CSS so it runs on the compositor while React hydrates. GSAP only drives the desktop deck. */
 :root {
   --bg: #0a0a0a; --ink: #ecebe7; --ink-2: #a5a4a0; --mute: #8a8986; --rule: rgb(236 235 231 / .1); --card: #131313; --accent: #e0604f;
-  --sans: 'Satoshi', system-ui, sans-serif; --mono: var(--font-mono), ui-monospace, monospace; --display: var(--font-display), system-ui, sans-serif;
+  --sans: var(--font-sans), system-ui, sans-serif; --mono: var(--font-mono), ui-monospace, monospace; --display: var(--font-display), system-ui, sans-serif;
   --pad: clamp(20px, 5vw, 72px); --ease: cubic-bezier(.22, 1, .36, 1); --bar: 64px;
   color-scheme: dark;
 }
@@ -53,8 +53,6 @@ p { text-wrap: pretty; }
 .hero h1 .line { display: block; }
 .hero h1 em { font-style: normal; color: var(--ink-2); }
 .lede { max-width: 32ch; margin: clamp(20px, 3.5vh, 32px) auto 0; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; color: var(--ink-2); text-wrap: balance; }
-.ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 32px; margin-top: clamp(16px, 3vh, 32px); font-size: 15px; }
-.ctas .primary { color: var(--ink); } .ctas .primary .arr { color: var(--accent); } .ctas a:not(.primary) { color: var(--ink-2); }
 
 /* status dot: the ring pings via transform/opacity (an animated box-shadow repaints every frame, forever) */
 .status { position: relative; display: flex; align-items: center; gap: 10px; --dot-x: 0px; }
@@ -63,12 +61,6 @@ p { text-wrap: pretty; }
 .status::after { position: absolute; left: var(--dot-x); top: calc(50% - 3px); border: 1px solid var(--accent); animation: ping 3.2s var(--ease) infinite; }
 @keyframes ping { from { transform: scale(1); opacity: .7; } 70%, to { transform: scale(3); opacity: 0; } }
 
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--rule); }
-.facts div { padding: 20px 16px 24px; text-align: center; }
-.facts .label { display: block; }
-.facts .status { display: inline-flex; } /* shrink to its text so the ring's left: 0 lands on the dot */
-.facts div + div { border-left: 1px solid var(--rule); }
-.facts p { margin: 8px 0 0; font-size: 15px; color: var(--ink); }
 
 /* ── sections ── */
 section { padding: clamp(96px, 14vh, 160px) 0; }
@@ -142,9 +134,9 @@ html.deck .project { position: absolute; inset: 0; height: auto; min-height: 0; 
 .contact { border-top: 1px solid var(--rule); text-align: center; }
 .contact .big { display: inline-block; margin-top: 24px; font-size: clamp(64px, 11vw, 176px); line-height: .95; transition: color .3s ease, transform .6s var(--ease); }
 .contact .big em { font-style: normal; color: var(--accent); }
-.contact .sub { margin: 28px auto 0; color: var(--ink-2); }
 footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; padding-top: 28px; padding-bottom: 32px; border-top: 1px solid var(--rule); }
-footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; text-transform: none; }
+footer nav { display: flex; flex-wrap: wrap; gap: 4px 8px; text-transform: none; }
+footer nav a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
 
 /* ── motion: letters rise out of a mask, the rest fades up (all transform/opacity) ── */
 .mask { display: inline-block; overflow: clip; padding-bottom: .2em; margin-bottom: -.2em; vertical-align: top; } /* room for descenders (y, g) */
@@ -166,10 +158,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; text-transform: none
 
 @media (max-width: 860px) {
   .bar nav a:not(:last-child) { display: none; }
-  .ctas { gap: 0 20px; font-size: 14px; }
-  .facts { grid-template-columns: 1fr; }
-  .facts div + div { border-left: 0; border-top: 1px solid var(--rule); }
-  .facts div { padding: 16px 0; }
   .head { display: block; } .head p { text-align: left; margin-top: 16px; }
   .project { height: auto; max-height: none; min-height: 0; box-shadow: none; }
   .project .grid { grid-template-columns: 1fr; grid-template-rows: none; }

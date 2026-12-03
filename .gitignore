@@ -30,8 +30,6 @@ yarn-error.log*
 # vercel
 .vercel
 .agent/
-# graphify output
-graphify-out/
 
 # claude / skills tooling (local, not project source)
 .agents/
