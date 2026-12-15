@@ -43,16 +43,9 @@ const jsonLd = {
   sameAs: ['https://github.com/lohith-pras', 'https://www.linkedin.com/in/loh-pras'],
 }
 
-// Decided before first paint so the page height doesn't jump when the deck script arrives.
-// Must match DECK in public/motion.js.
-const deckScript = `if(matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 680px)').matches)document.documentElement.classList.add('deck')`
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${mono.variable} ${sans.variable}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: deckScript }} />
-      </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}

@@ -46,7 +46,10 @@ p { text-wrap: pretty; }
 .hero-main .label, .next .label, .contact .label, .cell .top .label:first-child { color: var(--accent); }
 
 /* ── hero: fits one screen down to 1280×720 ── */
-.hero { min-height: calc(100svh - var(--bar)); display: grid; grid-template-rows: 1fr auto; }
+.hero { position: relative; isolation: isolate; overflow: hidden; padding-inline: var(--pad); min-height: calc(100svh - var(--bar)); display: grid; grid-template-rows: 1fr auto; }
+.hero-city { background: var(--bg); position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+.hero::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 43% 35% at center, rgb(10 10 10 / .62), transparent), linear-gradient(to bottom, transparent 80%, var(--bg)); }
 .hero-main { display: grid; place-items: center; text-align: center; padding: clamp(32px, 6vh, 96px) 0; }
 .hero-main > div { width: 100%; }
 .hero h1 { margin: 20px 0 0; font-size: clamp(44px, min(7.4vw, 12.5vh), 116px); line-height: .98; }
@@ -166,3 +169,19 @@ footer nav a { display: grid; place-items: center; width: 40px; height: 40px; bo
   .next { grid-template-columns: 1fr; }
   footer .wrap { flex-direction: column; align-items: flex-start; }
 }
+
+html:has(.journey){scroll-padding-top:0;scroll-behavior:auto;overflow-anchor:none}
+.portfolio{--bg:#fff9ed;--ink:#103849;--ink-2:#345362;--mute:#47616c;--accent:#b53c24;--rule:#1038492e;background:var(--bg);color:var(--ink);color-scheme:light;font-family:var(--display);font-weight:500}
+.portfolio .heroes section{padding:0}
+.portfolio #work{padding:clamp(32px,6vh,78px) 0}
+.portfolio .head{margin-bottom:24px}
+.project-picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.project-picker button{cursor:pointer;color:var(--ink);font:inherit;border:1px solid var(--rule);border-radius:40px;background:none;padding:9px 18px}
+.project-picker button[aria-pressed=true],.project-picker button:hover{background:var(--ink);color:var(--bg)}
+.portfolio .project{height:auto;min-height:0;max-height:none;background:#e7eee9;box-shadow:none}
+.portfolio .cell{background:#fffdf7}
+.portfolio .fig{background:#121719}
+.portfolio .contact{background:linear-gradient(#fff9ed,#d8ecec)}
+footer.portfolio{background:#d8ecec}
+.portfolio .label{color:var(--mute)}
+@media(max-width:860px){.project-picker button{font-size:14px;padding:7px 13px}.portfolio .head{display:flex;align-items:center}.portfolio .head a{font-size:14px;white-space:nowrap}}

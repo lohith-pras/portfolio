@@ -1,4 +1,6 @@
-import Motion from '@/components/Motion'
+import Intro from './heroes/Intro'
+import Journey from './story/Journey'
+import Projects from './Projects'
 
 const EMAIL = 'lnlohith3@gmail.com'
 const CV = '/Lohith_Prasanna_Resume.pdf'
@@ -86,43 +88,23 @@ export default function Home() {
   const n = PROJECTS.length
   return (
     <>
-      <header className="bar">
-        <div className="wrap">
-          <a href="#top">Lohith Tarikere Prasanna</a>
-          <nav><a href="#work">Work</a><a href="#next">Next</a><a href="#hello">Contact</a></nav>
-        </div>
-      </header>
-
-      <main id="top">
-        <div className="wrap hero">
-          <div className="hero-main">
-            <div>
-              <p className="label fade">Signal processing · ML · Embedded</p>
-              <h1 className="display" aria-label="Lohith Tarikere Prasanna">
-                <span className="line"><Rise text="Lohith Tarikere" /></span>
-                <em className="line"><Rise text="Prasanna" start={14} /></em>
-              </h1>
-              <p className="lede in" style={{ '--d': 0 } as React.CSSProperties}>Now at Fraunhofer, putting vision models on neuromorphic chips.</p>
-            </div>
-          </div>
+      <main id="top" className="portfolio">
+        <div className="opening">
+          <Intro integrated/>
+          <Journey/>
         </div>
 
         <section id="work">
-          <div className="streaks" aria-hidden="true">{PROJECTS.map(p => <canvas key={p.fig} width={260} height={140} />)}</div>
           <div className="wrap">
             <div className="head">
-              <h2 className="display reveal"><span className="mask"><span className="ln">Selected work<span className="dot">.</span></span></span></h2>
-              <p>Five things I made signals do.</p>
-              <div className="deckbar" aria-hidden="true">
-                <span data-count><b>01</b> / {pad(n)}</span>
-                <span className="segs">{PROJECTS.map((_, i) => <i key={i} style={i ? undefined : { '--f': 1 } as React.CSSProperties} />)}</span>
-              </div>
+              <h2 className="display">Selected work<span className="dot">.</span></h2>
+              <a href="#top">Back to top ↑</a>
             </div>
-            <div className="stack">
+            <Projects>
               {PROJECTS.map((p, i) => (
                 <article key={p.fig} className="project" style={{ zIndex: n - i }} aria-labelledby={`p${i + 1}`}>
                   <div className="grid">
-                    <div className="cell fig">{/* public/motion.js sets src */}<iframe data-src={`/figures/${p.fig}.html`} title={p.figTitle} loading="lazy" /></div>
+                    <div className="cell fig"><iframe src={`/figures/${p.fig}.html`} title={p.figTitle} loading="lazy" /></div>
                     <div className="cell title">
                       <div className="top"><span className="label">{pad(i + 1)} / {pad(n)}</span>{p.now && <span className="label status">now</span>}</div>
                       <div><h3 className="display" id={`p${i + 1}`}>{p.title}</h3><p className="what">{p.what}</p></div>
@@ -137,14 +119,14 @@ export default function Home() {
                   <i className="shade" aria-hidden="true" />
                 </article>
               ))}
-            </div>
+            </Projects>
           </div>
         </section>
 
         <section id="next">
           <div className="wrap next">
             <div><p className="label">Next</p><h2 className="display reveal"><span className="mask"><span className="ln">Radar on neuromorphic chips<span className="dot">.</span></span></span></h2></div>
-            <p>Where 04 and 05 meet. If you work on radar, spiking networks or both, I’d like to hear what you’re building.</p>
+            <p>If you work on radar, spiking networks or both, I’d like to hear what you’re building.</p>
           </div>
         </section>
 
@@ -156,10 +138,10 @@ export default function Home() {
         </section>
       </main>
 
-      <footer>
+      <footer className="portfolio">
         <div className="wrap label">
           <span>© 2026 Lohith Tarikere Prasanna</span>
-          <nav>
+          <nav><a href="#top" aria-label="Back to top">↑</a>
             <a href={`mailto:${EMAIL}`} aria-label={`Email ${EMAIL}`} title={EMAIL}><Icon d={ICONS.mail} /></a>
             <a href={LINKEDIN} {...ext} aria-label="LinkedIn" title="LinkedIn"><Icon d={ICONS.linkedin} fill /></a>
             <a href={GITHUB} {...ext} aria-label="GitHub" title="GitHub"><Icon d={ICONS.github} fill /></a>
@@ -168,7 +150,7 @@ export default function Home() {
         </div>
       </footer>
 
-      {process.env.NODE_ENV === 'development' ? <Motion /> : <script type="module" src="/motion.js" />}
+
     </>
   )
 }
