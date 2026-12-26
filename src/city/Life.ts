@@ -19,7 +19,7 @@ const leap=(t:number,from:number,to:number)=>t>from&&t<to?4*(t-from)*(to-t)/(to-
 // Arms go up past his front, and swing back first to gather speed.
 const up:Arm={x:-2.65,z:.5,elbow:-.2,out:0},back:Arm={x:.6,z:.3,elbow:-.45,out:0}
 // Points on his face, measured from the neck joint.
-const hinge=new T.Vector3(-.118,.125,.15),chin=new T.Vector3(-.03,-.025,.165)
+const hinge=new T.Vector3(-.108,.118,.14),chin=new T.Vector3(-.03,-.045,.145)
 
 const acts={
   wave:[2.5,t=>({viewer:true,smile:1,brow:.7,roll:.1,sway:.05,
