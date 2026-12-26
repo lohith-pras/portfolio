@@ -23,7 +23,7 @@ export function makeRidges(width:number,height:number){
         float idle=.75+.25*sin(time*.9-row*.35);
         vec3 c=vec3(.17,.27,.45)*idle*(1.-.45*row/rows);
         c+=vec3(.25,.55,1.)*sweep*2.4;
-        if(rank>=0.)c=mix(c,vec3(1.,.36,.09)*(3.4-.35*rank),passed);
+        if(rank>=0.)c=mix(c,vec3(1.,.3,.06)*(2.5-.2*rank),passed);
         if(row<.5)c=vec3(1.,.84,.66)*1.9;
         vec3 fill=vec3(.0025,.004,.009)+c*.16*exp(-below*9.);
         gl_FragColor=vec4(fill+c*line,1.);

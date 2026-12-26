@@ -93,6 +93,14 @@ export function makeCampus(scene:T.Scene,rooms:{lecture:T.Group,lab:T.Group}){
   const labSign=new T.Group()
   sign(labSign,'IDC  Institute for Digital Communications',8.75,1.02,-5.42,.3)
   show[1].add(labSign)
+  // The camera cuts through the ceiling. A veil on the cut lets the room fade out there instead of ending in a line.
+  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:{top:{value:at.y+3.975},page:{value:new T.Color(0x0d0d10)}},transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:'varying float height;void main(){height=(inverse(projectionMatrix*viewMatrix)*vec4(position.xy,-1.,1.)).y;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'varying float height;uniform float top;uniform vec3 page;void main(){gl_FragColor=vec4(page,smoothstep(top-1.1,top-.05,height)*step(height,top+.01));}'
+  }))
+  veil.frustumCulled=false;veil.renderOrder=9
+  show[1].add(veil)
   return (second:boolean,foot:T.Vector3,closeup:boolean,time:number,form:number,dot:number)=>{
     const inside=foot.x>9&&foot.z<-1.8
     show[0].visible=inside&&!second
@@ -100,6 +108,7 @@ export function makeCampus(scene:T.Scene,rooms:{lecture:T.Group,lab:T.Group}){
     show[1].visible=inside&&second
     // The front wall is behind the camera once the shot settles on the bench.
     facade.visible=!closeup
+    veil.visible=closeup
     // The doors slide apart whenever someone comes close.
     const near=foot.x>9?1-T.MathUtils.smoothstep(Math.abs(foot.z+3.4),.7,1.7):0
     for(const {leaf,side} of leaves)leaf.position.x=doorX+side*(.55+near*1.02)

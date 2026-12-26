@@ -156,11 +156,11 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
     ctx.fillStyle = '#ffffff12'; for (let x = 32; x < 1024; x += 32) for (let y = 24; y < 560; y += 32) ctx.fillRect(x, y, 1.6, 1.6)
   }
   function pitWall(value: number) {
-    label('PIT WALL', 45, 58, 24, soft, 'left', true)
+    label('PIT WALL', 45, 64, 32, soft, 'left', true)
     label(`${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`, 979, 64, 44, cream, 'right', true)
     ctx.beginPath(); track.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.lineJoin = 'round'
-    stroke('#121722', 40); stroke('#0a0d14', 34)
-    for (let i = 0; i < count; i += 3) { ctx.beginPath(); ctx.moveTo(...spot(i) as [number, number]); ctx.lineTo(...spot(i + 3.5) as [number, number]); ctx.globalAlpha = .6; stroke(heat(pace[i]), 3); ctx.globalAlpha = 1 }
+    stroke('#1d2534', 44); stroke('#0c1018', 37)
+    for (let i = 0; i < count; i += 3) { ctx.beginPath(); ctx.moveTo(...spot(i) as [number, number]); ctx.lineTo(...spot(i + 3.5) as [number, number]); ctx.globalAlpha = .8; stroke(heat(pace[i]), 5); ctx.globalAlpha = 1 }
     const lead = place(value / 10 + .23)
     for (let car = 0; car < 2; car++) {
       const at = car ? place(value / 10) : lead, color = car ? cream : orange
@@ -170,7 +170,7 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
       ctx.shadowColor = color; ctx.shadowBlur = 26; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + (nx - x) * f, y + (ny - y) * f, 9, 0, 7); ctx.fill(); ctx.shadowBlur = 0
     }
     // Pace of the lead car around the lap.
-    label('PACE', 742, 268, 18, soft, 'left', true)
+    label('PACE', 742, 262, 26, soft, 'left', true)
     const px = (i: number) => 742 + i / count * 237, py = (v: number) => 420 - v * 120
     ctx.beginPath(); pace.forEach((v, i) => i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))); stroke('#33405a', 3)
     ctx.save(); ctx.beginPath(); ctx.rect(742, 270, lead / count * 237, 170); ctx.clip()
@@ -178,7 +178,7 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
     ctx.fillStyle = cream; ctx.fillRect(px(lead) - 1, 290, 2, 140)
   }
   function vigil(time: number, value: number) {
-    label('VIGIL', 45, 58, 24, soft, 'left', true)
+    label('VIGIL', 45, 64, 32, soft, 'left', true)
     const level = (i: number, at: number) => Math.max(0, Math.min(1, i === 1 ? .94 : value * (.85 + i * .06) + .04 * Math.sin(at * 2 + i) + .02 * Math.sin(at * 5.3 + i * 4)))
     for (let i = 0; i < 3; i++) {
       const v = level(i, time), x = 192 + i * 320, y = 235, from = Math.PI * .75, sweep = Math.PI * 1.5
@@ -187,13 +187,13 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
         const a = from + sweep * k / 48, on = k / 48 <= v
         ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 94, y + Math.sin(a) * 94); ctx.lineTo(x + Math.cos(a) * 118, y + Math.sin(a) * 118); stroke(on ? color : '#1c2431', 5)
       }
-      label(`${Math.round(v * 100)}%`, x, y + 18, 54, cream, 'center'); label(['CPU', 'BATTERY', 'NETWORK'][i], x, y + 112, 18, soft, 'center', true)
+      label(`${Math.round(v * 100)}%`, x, y + 18, 54, cream, 'center'); label(['CPU', 'BATTERY', 'NETWORK'][i], x, y + 118, 24, soft, 'center', true)
       ctx.beginPath(); for (let k = 0; k <= 60; k++) { const yy = 500 - 90 * level(i, time - (60 - k) * .12); if (k) ctx.lineTo(x - 118 + k * 3.93, yy); else ctx.moveTo(x - 118, yy) }
       stroke(color, 3); ctx.lineTo(x + 118, 512); ctx.lineTo(x - 118, 512); ctx.closePath(); ctx.globalAlpha = .12; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1
     }
   }
   function card(word: string, squeeze: number) {
-    label('SPRACHBOOT', 45, 58, 24, soft, 'left', true)
+    label('SPRACHBOOT', 45, 64, 32, soft, 'left', true)
     ctx.save(); ctx.translate(512, 300); ctx.scale(Math.max(.02, squeeze), 1)
     ctx.beginPath(); ctx.roundRect(-330, -165, 660, 330, 26); ctx.fillStyle = '#0e131c'; ctx.fill(); stroke('#3a4a66', 2.5)
     const [article, noun] = word.split(' '), german = article !== 'the'
@@ -203,14 +203,14 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
     const gap = 20, a = ctx.measureText(article).width, all = a + gap + ctx.measureText(noun).width
     label(article, -all / 2, 26, 76, tint); label(noun, -all / 2 + a + gap, 26, 76)
     ctx.fillStyle = tint; ctx.fillRect(-all / 2, 60, all, 3)
-    label(german ? 'DE' : 'EN', 296, 132, 20, soft, 'right', true); ctx.restore()
+    label(german ? 'DE' : 'EN', 296, 132, 26, soft, 'right', true); ctx.restore()
   }
   function board(value: number, word: string) {
     const [balls, call] = word.split('|')
-    label('ONE MORE OVER', 45, 58, 24, soft, 'left', true)
-    label(String(value), 45, 330, 250); label('RUNS', 52, 390, 20, soft, 'left', true)
-    label(balls, 330, 330, 84, soft); label('BALLS', 334, 390, 20, soft, 'left', true)
-    label(call, 45, 500, 64, '#f4c430')
+    label('ONE MORE OVER', 45, 64, 32, soft, 'left', true)
+    label(String(value), 45, 330, 250); label('RUNS', 52, 396, 27, soft, 'left', true)
+    label(balls, 330, 330, 84, soft); label('BALLS', 334, 396, 27, soft, 'left', true)
+    label(call, 979, 72, 54, '#f4c430', 'right')
     // The ground from above. A four reaches the rope, a six clears it.
     const x = 770, y = 296, far = call === 'SIX!' ? 1.16 : call === 'FOUR!' ? 1 : call === 'ONE' ? .5 : 0
     ctx.beginPath(); ctx.ellipse(x, y, 205, 190, 0, 0, 7); stroke('#3a4a66', 3)

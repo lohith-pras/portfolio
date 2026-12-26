@@ -27,8 +27,10 @@ export function weather(root:T.Object3D){
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 place;varying float up;uniform float cut;'+grain)
         .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
           float worn=.6*noise3(place*1.7)+.4*noise3(place*9.);
+          // From far away the grain is finer than a pixel and would only flicker.
+          worn=mix(worn,.5,smoothstep(.02,.07,length(fwidth(place))));
           roughnessFactor=clamp(roughnessFactor+(worn-.5)*.3,.12,1.);
-          diffuseColor.rgb*=.88+.24*worn;`)
+          diffuseColor.rgb*=.93+.14*worn;`)
         .replace('#include <opaque_fragment>',`#include <opaque_fragment>
           if(up>.7&&place.y<.7)gl_FragColor.rgb=mix(vec3(.004,.004,.0052),gl_FragColor.rgb,smoothstep(cut,cut+2.6,vViewPosition.z));`)
     }

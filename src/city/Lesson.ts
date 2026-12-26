@@ -4,7 +4,7 @@ import {vehicle} from './vehicle'
 import {flowing} from './look'
 
 // The lecture: a circuit board made of points turns into a car that senses the road and talks to two others.
-const count=9000
+const count=15000
 function random(seed:number){
   return ()=>{seed=seed+0x6d2b79f5|0;let n=Math.imul(seed^seed>>>15,1|seed);n=n+Math.imul(n^n>>>7,61|n)^n;return ((n^n>>>14)>>>0)/4294967296}
 }
@@ -111,7 +111,7 @@ export function makeLesson(parent:T.Object3D){
   /** `form` turns the board into the car, from 0 to 1. */
   return (time:number,form:number,dot:number)=>{
     const joined=smoothstep(form,.8,1)
-    clouds.forEach((u,i)=>{u.time.value=time+i*3;u.form.value=i?1:form;u.shown.value=i?joined*.8:1;u.dot.value=dot*(i?.62:1)})
+    clouds.forEach((u,i)=>{u.time.value=time+i*3;u.form.value=i?1:form;u.shown.value=i?joined*.8:1;u.dot.value=dot*(i?.6:1.05)})
     const {uniforms}=rings.material as T.ShaderMaterial
     uniforms.time.value=time;uniforms.shown.value=joined
     for(const power of links)power.value=joined

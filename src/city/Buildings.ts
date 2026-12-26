@@ -174,7 +174,7 @@ export function makeBuildings() {
     ball(x, 0.32, -2.88, 0.10, 0.12, 0.10, black);
 
   for (let i = 0; i < 3; i++) {
-    mesh(new THREE.TorusGeometry(0.37, 0.095, 8, 18), black, -6.2 + i * 0.67, 0.78, -0.5);
+    mesh(new THREE.TorusGeometry(0.37, 0.095, 8, 18), black, -6.6 + i * 0.5, 0.78, -3.3);
   }
   for (let i = 0; i < 4; i++) {
     bar([-2.6 + i * 0.32, 1.32, -2.58], [-2.39 + i * 0.32, 1.32, -2.43], 0.023, silver);
@@ -411,9 +411,9 @@ export function makeBuildings() {
     for (const x of [-8.7, -4.7, -0.7]) box(x, 0.72, z + 0.3, 0.09, 0.75, 1.1, trim);
     for (let seat = 0; seat < 7; seat++) {
       const x = -8.1 + seat * 1.13;
-      box(x, 1.19, z, 0.34, 0.02, 0.26, seat % 3 ? ivory : black);
+      box(x, 1.19, z, 0.34, 0.02, 0.26, seat % 3 ? glass : black);
       if ((seat * 5 + row * 3) % 7 < 4)
-        person(x, 0.82, z + 0.6, [warm, tan, wood][(seat + row) % 3], [blue, trim, teal, warm][(seat + row) % 4], [black, trim, dark][(seat + 2 * row) % 3]);
+        person(x, 0.82, z + 0.6, [warm, tan, wood][(seat + row) % 3], [trim, black, blue, dark][(seat + row) % 4], [black, trim, dark][(seat + 2 * row) % 3]);
     }
   }
 

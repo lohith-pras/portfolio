@@ -193,7 +193,9 @@ export function mount(host:HTMLDivElement){
     const {left,top}=stage.getBoundingClientRect()
     return projects.pick(camera,event.clientX-left,event.clientY-top,w,h)
   }
-  const point=(event:PointerEvent)=>{stage.style.cursor=onSensor(event)||hovered(event)>=0?'pointer':''}
+  // In the opening he looks where the pointer goes.
+  let aimX=0,aimY=0,lookX=0,lookY=0
+  const point=(event:PointerEvent)=>{if(event.pointerType==='mouse'){aimX=T.MathUtils.clamp((event.clientX-a.left)/w*1.6,-1,1);aimY=T.MathUtils.clamp((event.clientY-a.bottom)/h*1.6,-1,1)};stage.style.cursor=onSensor(event)||hovered(event)>=0?'pointer':''}
   const choose=(event:MouseEvent)=>projects.select(hovered(event))
   stage.addEventListener('pointermove',point)
   stage.addEventListener('click',choose)
@@ -412,7 +414,11 @@ export function mount(host:HTMLDivElement){
     const step=me?me.stride:(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u)*3.1
     const handle=settled*(1-Math.abs(demo.moving))*.62
     saddle.rest()
+    const wait=Math.min(.1,Math.max(0,time-lastTime)),greet=1-ease(.004,.02)
+    lastTime=time
+    lookX=T.MathUtils.damp(lookX,aimX*greet,5,wait);lookY=T.MathUtils.damp(lookY,aimY*greet,5,wait)
     avatar.pose(time,shot.rise,shot.arc,shot.brace,step,me?me.walking:walking,test+handle,inspect,0,0)
+    avatar.attend(lookX,lookY)
     saddle.update(sit,touch,time)
     const trip=T.MathUtils.clamp((t-pause.at)/(ride.at-pause.at),0,1)
     const box=bench.deliver(trip,fit,saddle.chest(),model.quaternion)
@@ -445,7 +451,7 @@ export function mount(host:HTMLDivElement){
     }
     picture.draw(camera,time)
   }
-  let worldTime=0,previous=0
+  let worldTime=0,previous=0,lastTime=0
   function loop(now:number){
     raf=requestAnimationFrame(loop)
     if(document.hidden)return

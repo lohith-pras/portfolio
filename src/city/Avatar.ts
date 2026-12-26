@@ -64,6 +64,12 @@ export function makeAvatar() {
   face.scale.setScalar(.51)
   head.add(face)
 
+  /** Turns the head towards the pointer, from -1 to 1 each way. */
+  function attend(x: number, y: number) {
+    head.rotation.y += .42 * x
+    head.rotation.x += .2 * y
+  }
+
   const arms = [-1, 1].map(side => {
     const shoulder = joint(upper, [side * .202, .405, .002])
     const elbow = joint(shoulder, [0, -.236, .004])
@@ -184,5 +190,5 @@ export function makeAvatar() {
     head.rotation.x = .02
   }
 
-  return { root, pose, play, rig: { hips, upper, head, arms, legs } }
+  return { root, pose, play, attend, rig: { hips, upper, head, arms, legs } }
 }

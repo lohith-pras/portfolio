@@ -269,15 +269,15 @@ export function makeLab(stage:HTMLElement,scene:T.Scene,refresh:()=>void){
   // The closed chapter: the new failure in front, past ones behind it, and what the search used to cost.
   function drawSearch(progress:number){
     text('Closest five of '+total,60,86,cream,'left',44)
-    text('Demo data',1476,86,quiet,'right',34)
+    text('Demo data',1476,86,quiet,'right',40)
     const bar=(name:string,note:string,y:number,share:number,color:string)=>{
-      text(name,60,y+13,quiet,'left',34)
-      fill('#141a24',250,y-9,920,14)
-      fill(color,250,y-9,920*share,14)
-      text(note,1476,y+13,color,'right',34)
+      text(name,60,y+13,quiet,'left',40)
+      fill('#141a24',270,y-10,900,14)
+      fill(color,270,y-10,900*share,14)
+      text(note,1476,y+13,color,'right',40)
     }
-    bar('By hand','over 10 min',150,Math.min(1,progress*1.15),'#7d879a')
-    bar('Now','under 1 min',206,Math.min(.085,progress*1.15),orange)
+    bar('By hand','over 10 min',158,Math.min(1,progress*1.15),'#7d879a')
+    bar('Now','under 1 min',218,Math.min(.085,progress*1.15),orange)
   }
   function showRidges(){
     const {query,five}=match(turns[4],true),others=history.filter(values=>!five.some(hit=>hit.values===values))
