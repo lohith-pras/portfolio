@@ -20,8 +20,8 @@
 @media(min-width:801px){
  .city-tour[data-ready] .panel{position:absolute;top:100%;left:0;width:100%;max-height:calc(56svh - 195px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
  /* The thesis has the most to say, so it starts higher. */
- .chapter:has(.switches){top:40%}
- .city-tour[data-ready] .switches+.how .panel{max-height:calc(60svh - 245px)}
+ .chapter:has(.switches){top:max(40%,322px)}
+ .city-tour[data-ready] .switches+.how .panel{max-height:calc(100svh - max(40svh,322px) - 245px)}
 }
 .city-tour[data-ready] .experiment{transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);
  @starting-style{opacity:0;transform:translateY(6px)}

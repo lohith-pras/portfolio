@@ -64,7 +64,7 @@ export function makeLesson(parent:T.Object3D){
   const lesson=new T.Group()
   lesson.position.set(-3.1,2.62,-4.05)
   parent.add(lesson)
-  const cloud=(x:number,y:number,z:number,length:number,turn:number,main:boolean)=>{
+  const cloud=(x:number,y:number,z:number,length:number,turn:number)=>{
     const material=new T.ShaderMaterial({
       uniforms:{form:{value:0},time:{value:0},turn:{value:turn},size:{value:length},dot:{value:2},shown:{value:1}},
       transparent:true,depthWrite:false,blending:T.AdditiveBlending,premultipliedAlpha:true,
@@ -84,11 +84,10 @@ export function makeLesson(parent:T.Object3D){
     })
     const points=new T.Points(geometry,material)
     points.position.set(x,y,z);points.frustumCulled=false
-    if(!main)geometry.setDrawRange(0,count)
     lesson.add(points)
     return material.uniforms
   }
-  const clouds=[cloud(0,.3,0,3.9,-.5,true),cloud(-2.75,1.35,-.5,1.5,.45,false),cloud(2.75,1.35,-.5,1.5,-2.5,false)]
+  const clouds=[cloud(0,.3,0,3.9,-.5),cloud(-2.75,1.35,-.5,1.5,.45),cloud(2.75,1.35,-.5,1.5,-2.5)]
   // Sensing rings under the car.
   const rings=new T.Mesh(new T.PlaneGeometry(7.6,3.4).rotateX(-Math.PI/2),new T.ShaderMaterial({
     uniforms:{time:{value:0},shown:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,premultipliedAlpha:true,side:T.DoubleSide,
