@@ -4,7 +4,7 @@
 .ni[open] summary:after{content:"–"}
 .lab-steps{display:flex;gap:clamp(12px,1.5vw,24px)}
 .ni button{font:inherit;color:#c1c1c9;background:none;border:0;border-bottom:1px solid transparent;padding:8px 0;min-height:44px;cursor:pointer}
-.ni :is(summary:hover,button:hover,[aria-pressed=true]){color:var(--highlight)}
+.ni [aria-pressed=true]{color:var(--highlight)}
 .ni [aria-pressed=true]{border-color:var(--highlight)}
 .step{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.2em}
 .step[hidden]{display:none}
@@ -13,9 +13,9 @@
 .ni input[type=range]{width:min(14vw,195px)}
 /* The lab screen shows the same result, so this copy is only for screen readers. */
 .ni output{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-/* Opening the lab swaps the summary for the steps. */
-.city-tour[data-ready] .chapter:has(.ni[open])>:is(p,.proof){display:none}
 @media(max-width:800px){
+ /* On a phone, opening the lab swaps the summary for the steps. */
+ .city-tour[data-ready] .chapter:has(.ni[open])>:is(p,.proof){display:none}
  .ni button{font-size:15px}
  .ni input[type=range]{width:32vw}
 }

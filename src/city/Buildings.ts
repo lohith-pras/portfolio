@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { kix } from "./Kix";
 
 const mat = (color: number, metalness = 0.3) =>
@@ -9,20 +10,21 @@ export function makeBuildings() {
   const dark = mat(0x222128);
   const trim = mat(0x444049, 0.55);
   const black = mat(0x131217);
+  const steel = mat(0x5a616b, 0.6);
   const concrete = mat(0x434048);
   const warm = mat(0x7b5740);
   const wood = mat(0x7f5638);
   const ivory = mat(0xffdfad, 0.15);
   const silver = mat(0x857d80, 0.75);
   const glass = mat(0x34343f, 0.72);
-  const accent = new THREE.MeshBasicMaterial({ color: 0xff843e });
-  const amber = new THREE.MeshBasicMaterial({ color: 0xffc17b });
+  const accent = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7a30).multiplyScalar(2.4) });
+  const amber = new THREE.MeshBasicMaterial({ color: 0xffb368 });
   const dim = new THREE.MeshBasicMaterial({ color: 0xb17b4b });
   const white = new THREE.MeshBasicMaterial({ color: 0xffe6bc });
   const green = mat(0x545027);
   const safety = mat(0xb88d2e);
   const teal = mat(0x28636b, 0.58);
-  const tealGlow = new THREE.MeshBasicMaterial({ color: 0x74cbcd });
+  const tealGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x74cbcd).multiplyScalar(2.2) });
   const paleStone = mat(0x8c8580, 0.16);
   const blue = mat(0x36516f, 0.38);
   let parent = root;
@@ -65,7 +67,11 @@ export function makeBuildings() {
       box(x, sy, z, w, 0.09, 0.7, wood);
       for (let i = 0; i < w / 0.37; i++) {
         const h = 0.17 + ((i * 7 + level * 3) % 9) * 0.029;
-        box(x - w / 2 + 0.2 + i * 0.36, sy + 0.045 + h / 2, z + (i % 3) * 0.07, 0.16 + (i % 3) * 0.045, h, 0.2, [trim, warm, ivory, black][(level + i) % 4]);
+        // Test gear in plain cases, most of them with a status light.
+        const cx = x - w / 2 + 0.2 + i * 0.36, cz = z + (i % 3) * 0.07, cw = 0.24 + (i % 3) * 0.03;
+        mesh(new RoundedBoxGeometry(cw, h, 0.24, 1, 0.018), [trim, black, steel, dark][(level + i) % 4], cx, sy + 0.045 + h / 2, cz);
+        box(cx, sy + 0.03 + h, cz + 0.122, cw * 0.72, 0.012, 0.006, silver);
+        if ((i + level) % 3) box(cx - cw * 0.32, sy + 0.09, cz + 0.123, 0.018, 0.018, 0.006, (i + level) % 3 === 1 ? tealGlow : accent);
       }
     }
     for (const dx of [-w / 2, w / 2]) box(x + dx, y + 0.99, z, 0.09, 2.1, 0.69, trim);
@@ -168,7 +174,7 @@ export function makeBuildings() {
     ball(x, 0.32, -2.88, 0.10, 0.12, 0.10, black);
 
   for (let i = 0; i < 3; i++) {
-    mesh(new THREE.TorusGeometry(0.37, 0.095, 8, 18), black, -6.2 + i * 0.67, 0.78, -0.5);
+    mesh(new THREE.TorusGeometry(0.37, 0.095, 8, 18), black, -6.6 + i * 0.5, 0.78, -3.3);
   }
   for (let i = 0; i < 4; i++) {
     bar([-2.6 + i * 0.32, 1.32, -2.58], [-2.39 + i * 0.32, 1.32, -2.43], 0.023, silver);
@@ -379,31 +385,11 @@ export function makeBuildings() {
     return parent;
   }
   const lecture = room(), up = 0.75;
-  // It is two storeys high, with timber on the back wall and lights over the rows.
-  for (let i = 0; i < 25; i++) box(-9.2 + i * 0.47, 3.6, -5.18, 0.38, 6.4, 0.05, warm);
-  for (let i = 0; i < 3; i++) box(-4.7, 5.5, -3.2 + i * 2, 7.5, 0.06, 0.16, white);
-  // The drawing on the board starts as a circuit and ends as a connected car.
-  box(-4.45, 2.4 + up, -5.1, 7.5, 2.1, 0.08, silver);
-  box(-4.45, 2.4 + up, -5.04, 7.3, 1.9, 0.06, mat(0x1e2b2b, 0));
-  const chalk = (points: number[][], m: THREE.Material = white) => {
-    for (let i = 1; i < points.length; i++)
-      bar([points[i - 1][0], points[i - 1][1] + up, -5], [points[i][0], points[i][1] + up, -5], 0.024, m);
-  };
-  const arc = (x: number, y: number, r: number, from: number, to: number) =>
-    Array.from({ length: 13 }, (_, i) => {
-      const a = from + (to - from) * i / 12;
-      return [x + r * Math.cos(a), y + r * Math.sin(a)];
-    });
-  chalk([[-6.9, 1.85], [-7.5, 1.85], [-7.5, 2.25]]);
-  chalk([[-7.5, 2.4], [-7.5, 2.9], [-7, 2.9], [-6.9, 3.03], [-6.75, 2.77], [-6.6, 3.03], [-6.45, 2.77], [-6.35, 2.9], [-5.9, 2.9], [-5.9, 2.42]]);
-  chalk([[-5.9, 2.28], [-5.9, 1.85], [-6.9, 1.85]]);
-  for (const [x, y, half] of [[-7.5, 2.25, 0.12], [-7.5, 2.4, 0.22], [-5.9, 2.28, 0.18], [-5.9, 2.42, 0.18]])
-    chalk([[x - half, y], [x + half, y]]);
-  chalk([[-5.3, 2.35], [-4.5, 2.35]], accent);
-  chalk([[-4.7, 2.5], [-4.5, 2.35], [-4.7, 2.2]], accent);
-  chalk([[-3.95, 2], [-3.95, 2.35], [-3.4, 2.45], [-3.05, 2.8], [-2.2, 2.8], [-1.85, 2.42], [-1.45, 2.35], [-1.45, 2], [-3.95, 2]]);
-  for (const x of [-3.35, -2.05]) chalk(arc(x, 1.97, 0.21, 0, Math.PI * 2));
-  for (const r of [0.16, 0.29]) chalk(arc(-2.6, 2.86, r, 0.5, Math.PI - 0.5), accent);
+  // It is two storeys high, with slats on the back wall.
+  for (let i = 0; i < 25; i++) box(-9.2 + i * 0.47, 3.6, -5.18, 0.38, 6.4, 0.05, dark);
+  // A dark wall for the lesson that floats in front of it. See Lesson.ts.
+  box(-3.1, 3.2, -5.1, 9.4, 3.7, 0.08, black);
+  for (const y of [1.35, 5.05]) box(-3.1, y, -5.05, 9.4, 0.025, 0.03, dim);
   // The lecturer stands under the board.
   const tan = mat(0xc99a76, 0);
   function person(x: number, y: number, z: number, skin: THREE.Material, coat: THREE.Material, hair: THREE.Material) {
@@ -425,14 +411,15 @@ export function makeBuildings() {
     for (const x of [-8.7, -4.7, -0.7]) box(x, 0.72, z + 0.3, 0.09, 0.75, 1.1, trim);
     for (let seat = 0; seat < 7; seat++) {
       const x = -8.1 + seat * 1.13;
-      box(x, 1.19, z, 0.34, 0.02, 0.26, seat % 3 ? ivory : black);
+      box(x, 1.19, z, 0.34, 0.02, 0.26, seat % 3 ? glass : black);
       if ((seat * 5 + row * 3) % 7 < 4)
-        person(x, 0.82, z + 0.6, [warm, tan, wood][(seat + row) % 3], [blue, trim, teal, warm][(seat + row) % 4], [black, trim, dark][(seat + 2 * row) % 3]);
+        person(x, 0.82, z + 0.6, [warm, tan, wood][(seat + row) % 3], [trim, black, blue, dark][(seat + row) % 4], [black, trim, dark][(seat + 2 * row) % 3]);
     }
   }
 
   const lab = room();
-  box(low, 3.79, -0.11, 12.5, 0.37, 10.6);
+  // Seen from above, the ceiling is a cut through the building, so it takes the page's colour.
+  box(low, 3.79, -0.11, 12.5, 0.37, 10.6, new THREE.MeshBasicMaterial({ color: 0x0d0d10 }));
   for (let i = 0; i < 3; i++) box(-7.35 + i * 3.54, 3.49, 2.65, 2.53, 0.06, 0.14, white);
   for (let i = 0; i < 3; i++) table(-7.55 + i * 3.44, 1.33, -1.46, 2.1, 1.09);
   shelf(-7.59, 0.73, -4.43, 2.9);

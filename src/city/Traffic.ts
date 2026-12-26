@@ -10,14 +10,50 @@ const nodes=[[85,85],[-85,85],[-85,-85],[85,-85]].map(([x,y])=>new T.Vector2(x,y
 const users=[new T.Vector2(0,80),new T.Vector2(0,-80)]
 
 export function makeTraffic(){
-  // The outdoor circuit is scenery. The thesis scene plays on the bench at the IDC.
-  const {root:circuit}=roads()
+  // Outside, a few cars drive the ring road. The thesis scene plays on the bench at the IDC.
+  const {root:circuit,belt}=roads()
+  const fleet=new T.Group(),count=6,shape=batch(vehicle()),size=3.5/156
+  const parts=shape.children.map(child=>{
+    const {geometry,material}=child as T.Mesh,part=new T.InstancedMesh(geometry,material,count)
+    part.frustumCulled=false
+    fleet.add(part)
+    return part
+  })
+  // Headlights on the road ahead, and red light behind. One quad each, brighter towards the car.
+  const beams=[[0xfff0d0,1,7,3.1],[0xff2a1c,-1,4.6,1.5]].map(([color,ahead,length,width])=>{
+    const quad=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
+    const part=new T.InstancedMesh(quad,new T.ShaderMaterial({
+      uniforms:{tint:{value:new T.Color(color)}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+      fragmentShader:`varying vec2 v;uniform vec3 tint;void main(){float x=${ahead>0?'v.x':'1.-v.x'},y=abs(v.y-.5)*2.;
+        float spread=mix(.32,1.,x);gl_FragColor=vec4(tint,.5*pow(1.-x,2.)*smoothstep(0.,.05,x)*(1.-smoothstep(spread*.3,spread,y)));}`
+    }),count)
+    part.frustumCulled=false
+    fleet.add(part)
+    return {part,ahead,length,width}
+  })
+  const pose=new T.Object3D(),inner=new T.Object3D(),place=new T.Matrix4()
+  inner.rotation.order='YXZ'
+  function drive(time:number){
+    for(let i=0;i<count;i++){
+      const way=i%2?1:-1,at=belt.length*i/count+way*time*(3.1+.12*i)
+      const here=belt.point(at,way*1.45),next=belt.point(at+way*.4,way*1.45)
+      pose.position.copy(here);pose.position.y+=.02
+      pose.rotation.set(0,Math.atan2(here.z-next.z,next.x-here.x),0)
+      pose.scale.setScalar(size);pose.updateMatrix()
+      for(const part of parts){part.setMatrixAt(i,pose.matrix);part.instanceMatrix.needsUpdate=true}
+      for(const {part,ahead,length,width} of beams){
+        inner.position.set(ahead*(length/2+1.7)/size,1.5,0);inner.scale.set(length/size,1,width/size);inner.updateMatrix()
+        part.setMatrixAt(i,place.multiplyMatrices(pose.matrix,inner.matrix));part.instanceMatrix.needsUpdate=true
+      }
+    }
+  }
   const root=new T.Group()
   root.scale.setScalar(.2)
   root.position.set(8.75,1.29,-6.75)
   const steel=new T.MeshStandardMaterial({color:0x777886,metalness:.45})
   const dark=new T.MeshStandardMaterial({color:0x282932})
-  const screen=new T.MeshBasicMaterial({color:0x8cc8ff})
+  const screen=new T.MeshBasicMaterial({color:0x8cc8ff}),lit=new T.Color(0x6cb8ff).multiplyScalar(2.2)
   const fixed=new T.Group()
   const cube=new T.BoxGeometry()
   function box(x:number,y:number,z:number,w:number,h:number,d:number,m:T.Material){
@@ -46,7 +82,7 @@ export function makeTraffic(){
           data+=spread*serving*(gain(u-side(nodes[i],users[0]))+gain(u-side(nodes[i],users[1])));
         }
         vec3 colour=vec3(1.,.42,.12)*level(sense,-44.,-14.)+vec3(.2,.5,.95)*level(data,-42.,-20.)*.75;
-        gl_FragColor=vec4(colour,min(1.,max(colour.r,colour.b)*1.1));
+        gl_FragColor=vec4(colour*colour*2.6,min(.6,max(colour.r,colour.b)));
       }`
   })
   const map=new T.Mesh(new T.PlaneGeometry(24.6,12.6),field)
@@ -87,8 +123,11 @@ export function makeTraffic(){
       point.position.lerpVectors(from,to,phase)
     }
   })
-  const off=new T.Color(0x3b3c47),orange=new T.Color(0xff8038),sensor=new T.Vector3(),toward=new T.Vector2()
-  return {circuit,root,car,update(time:number,serve:boolean){
+  let served=1,before=0
+  const off=new T.Color(0x3b3c47),orange=new T.Color(0xff7020).multiplyScalar(3.4),sensor=new T.Vector3(),toward=new T.Vector2()
+  return {circuit,fleet,root,car,update(time:number,serve:boolean,outside:boolean,reduced:boolean){
+    fleet.visible=outside
+    if(outside)drive(time)
     const angle=time*.22,{car:target,sending,serving}=field.uniforms
     target.value.set(48*Math.cos(angle),34*Math.sin(angle))
     const heading=Math.atan2(34*Math.cos(angle),-48*Math.sin(angle))
@@ -101,8 +140,11 @@ export function makeTraffic(){
       sending.value[n]=60*strength
       signal.color.copy(off).lerp(orange,Math.min(1,strength*1.6))
     })
-    serving.value=serve?3:0
-    screen.color.setHex(serve?0x8cc8ff:0x3b3c47)
+    // The data beams fade with the switch. Without motion, time stands still and they simply change.
+    served=reduced?Number(serve):T.MathUtils.damp(served,Number(serve),9,T.MathUtils.clamp(time-before,0,.1))
+    before=time
+    serving.value=3*served
+    screen.color.copy(off).lerp(lit,served)
     sensor.copy(car.position).setY(.6)
     echoes.forEach((move,n)=>move(sensor,(time*.7+n*.25)%1))
   }}}

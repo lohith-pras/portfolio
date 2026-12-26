@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {lived} from './look'
 
 // Collapse immobile architecture into one draw per shared surface.
 export function batch(source:T.Group){
@@ -40,11 +41,16 @@ export function streets(){
   let seed=724
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const metal=(color:string)=>new T.MeshStandardMaterial({color,roughness:.72,metalness:.15})
-  const pavement=metal('#44434a'),curb=metal('#8a8582'),tar=metal('#292933'),line=metal('#c9c5ba')
+  const pavement=metal('#3d3d45'),curb=metal('#7a7674'),tar=metal('#1d1e26'),line=metal('#c9c5ba')
+  tar.roughness=.62
   const black=metal('#1c1c24'),steel=metal('#42434c'),wood=metal('#6e5041')
-  const foliage=['#343d35','#596044','#766043','#645744'].map(metal)
-  const light=new T.MeshBasicMaterial({color:0xffe2aa})
-  const box=new T.BoxGeometry(),leaf=new T.IcosahedronGeometry(1,0)
+  const foliage=['#1f2b27','#2c3a30','#3a4334','#54503a'].map(metal)
+  for(const m of foliage){m.roughness=.85;m.metalness=0;m.side=T.DoubleSide}
+  const light=new T.MeshBasicMaterial({color:new T.Color(0xffc27a).multiplyScalar(4)})
+  // A leaf is one bent blade: two triangles folded along the middle.
+  const box=new T.BoxGeometry(),leaf=new T.BufferGeometry()
+  leaf.setAttribute('position',new T.Float32BufferAttribute([0,0,-1,.5,.22,0,0,0,1,0,0,-1,0,0,1,-.5,.22,0],3))
+  leaf.computeVertexNormals()
   function block(m:T.Material,x:number,y:number,z:number,w:number,h:number,d:number,g:T.BufferGeometry=box){
     const part=new T.Mesh(g,m)
     part.scale.set(w,h,d);part.position.set(x,y,z);group.add(part)
@@ -71,7 +77,7 @@ export function streets(){
   }
   const pools=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec2 v;void main(){float a=clamp(1.-length(v-.5)*2.,0.,1.);gl_FragColor=vec4(1.,.61,.28,a*a*.40);}'})
+    fragmentShader:'varying vec2 v;void main(){float a=clamp(1.-length(v-.5)*2.,0.,1.);gl_FragColor=vec4(1.,.61,.28,a*a*.34);}'})
   const plane=new T.PlaneGeometry()
   function lamp(x:number,z:number){
     block(black,x,1.37,z,.085,2.75,.085)
@@ -87,10 +93,11 @@ export function streets(){
     for(let i=0;i<8;i++){
       const a=i*2.4,b=block(wood,x+.31*Math.cos(a),h*.62,z+.31*Math.sin(a),.065,1.45,.065)
       b.rotation.z=-.5*Math.cos(a);b.rotation.x=.5*Math.sin(a)
-      for(let j=0;j<8;j++){
-        const s=.22+rng()*.39
-        const l=block(foliage[Math.floor(rng()*4)],x+Math.cos(a)*.77+rng()-.5,h*.79+rng()*1.5,z+Math.sin(a)*.77+rng()-.5,s,s*.83,s,leaf)
-        l.rotation.set(rng(),rng(),rng())
+      for(let j=0;j<46;j++){
+        // Leaves gather around the end of each branch and hang a little.
+        const s=.15+rng()*.15,far=.55*Math.cbrt(rng()),up=Math.acos(2*rng()-1),round=rng()*6.283
+        const l=block(foliage[Math.floor(rng()*4)],x+Math.cos(a)*.62+far*1.15*Math.sin(up)*Math.cos(round),h*.79+.62+(i%3)*.3+far*1.2*Math.cos(up),z+Math.sin(a)*.62+far*1.15*Math.sin(up)*Math.sin(round),s,s,s,leaf)
+        l.rotation.set(rng()*2-1,rng()*6.283,rng()*2-1)
       }
     }
   }
@@ -103,7 +110,7 @@ export function streets(){
   // Set the residential skyline behind the service boulevard. The low west
   // building shares its roof terrace with the two demonstration instruments.
   const glass=metal('#1a202c')
-  const suites=[0xffdb9c,0xac7953,0x5b4940,0x42434f].map(color=>new T.MeshBasicMaterial({color}))
+  const suites=[0xffc983,0xd08a55,0x5b4940,0x27303f].map(lived)
   function tower(x:number,z:number,w:number,d:number,h:number){
     block(black,x,h/2,z,w,h,d)
     for(let y=1.2;y<h-.35;y+=1.85){

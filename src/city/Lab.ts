@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {makeRidges} from './Ridges'
 
 // Made-up test records, no employer data. Every number on the screen is worked out here, live.
 // Values are in units of standard deviation.
@@ -129,7 +130,9 @@ export function makeLab(stage:HTMLElement,scene:T.Scene,refresh:()=>void){
   map.anisotropy=8
   const mesh=new T.Mesh(new T.PlaneGeometry(3.24,2.03),new T.MeshBasicMaterial({map}))
   mesh.position.set(-16.64,1.99,-6.5)
-  scene.add(mesh)
+  const ridges=makeRidges(2.96,1.42)
+  ridges.mesh.position.set(-16.64,1.83,-5.98)
+  scene.add(mesh,ridges.mesh)
 
   // The closed chapter shows the last view, failure matching, which its text is about.
   let step=4,since=-1,restart=false,drawn=-1
@@ -263,8 +266,28 @@ export function makeLab(stage:HTMLElement,scene:T.Scene,refresh:()=>void){
       text(distance.toFixed(1),x+248,884,similar.checked?orange:quiet,'right')
     })
   }
+  // The closed chapter: the new failure in front, past ones behind it, and what the search used to cost.
+  function drawSearch(progress:number){
+    text('Closest five of '+total,60,86,cream,'left',44)
+    text('Demo data',1476,86,quiet,'right',40)
+    const bar=(name:string,note:string,y:number,share:number,color:string)=>{
+      text(name,60,y+13,quiet,'left',40)
+      fill('#141a24',270,y-10,900,14)
+      fill(color,270,y-10,900*share,14)
+      text(note,1476,y+13,color,'right',40)
+    }
+    bar('By hand','over 10 min',158,Math.min(1,progress*1.15),'#7d879a')
+    bar('Now','under 1 min',218,Math.min(.085,progress*1.15),orange)
+  }
+  function showRidges(){
+    const {query,five}=match(turns[4],true),others=history.filter(values=>!five.some(hit=>hit.values===values))
+    const rows=Array.from({length:40},(_,i)=>({values:others[i*5],rank:-1}))
+    five.forEach(({values},rank)=>rows.splice([5,13,20,29,37][rank],0,{values,rank}))
+    ridges.set([{values:query,rank:-1},...rows])
+  }
+  showRidges()
   const views=[drawQuery,drawAsk,drawSigma,drawRetest,drawMatch]
-  const pace=[1.1,1.8,.6,.6,.9]
+  const pace=[1.1,1.8,.6,.6,1.6]
 
   function report(){
     if(step===0){
@@ -291,6 +314,7 @@ export function makeLab(stage:HTMLElement,scene:T.Scene,refresh:()=>void){
   function toggle(){
     step=root.open?tabs.findIndex(tab=>tab.getAttribute('aria-pressed')==='true'):4
     restart=true
+    if(!root.open)showRidges()
     changed()
   }
   function click(event:Event){
@@ -317,11 +341,14 @@ export function makeLab(stage:HTMLElement,scene:T.Scene,refresh:()=>void){
       // The first view follows the scroll. After a click, a view plays once wherever the scroll stands.
       // With reduced motion, time stays at zero.
       const played=time?Math.min(1,(time-since)/pace[step]):1
-      const progress=since<0?T.MathUtils.smoothstep(t,.555,.58):played
+      const progress=since<0?T.MathUtils.smoothstep(t,.555,.61):played
+      ridges.mesh.visible=!root.open
+      ridges.update(time,progress)
       if(progress===drawn)return
       drawn=progress
-      fill('#0a101a',0,0,1536,962)
-      views[step](progress)
+      fill('#05080e',0,0,1536,962)
+      if(root.open)views[step](progress)
+      else drawSearch(progress)
       map.needsUpdate=true
     },
     dispose(){

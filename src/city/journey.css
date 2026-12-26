@@ -14,9 +14,9 @@ html:has(.city-tour){scroll-behavior:auto;scroll-padding-top:0}
 .tour-controls ol{display:flex;list-style:none;margin:0;padding:0}
 .tour-controls a{display:grid;place-items:center;width:clamp(28px,9vw,44px);height:44px}
 .tour-controls a:before{content:"";width:80%;height:3px;background:#74747e}
-.tour-controls :is([aria-current],a:hover):before{background:var(--highlight)}
+.tour-controls [aria-current]:before{background:var(--highlight)}
 .tour-links>a:first-child{font-size:30px;letter-spacing:-2px}
-.chapter{top:50%;transform:translateY(-50%);width:31vw;opacity:0}
+.chapter{top:44%;transform:translateY(-50%);width:31vw;opacity:0}
 .chapter h2{font:500 clamp(38px,4.3vw,84px)/1.02 var(--display);letter-spacing:-.055em;margin:22px 0 0}
 .chapter small,.work .proof{display:block;margin:0;color:#bbbcc7;font:clamp(12px,1vw,15px)/1.55 var(--mono)}
 .city-tour .proof{color:var(--highlight);margin:0 0 14px}
@@ -41,8 +41,8 @@ html:has(.city-tour){scroll-behavior:auto;scroll-padding-top:0}
 .work input{accent-color:var(--highlight);cursor:pointer;margin:0}
 .work input[type=checkbox]{width:19px;height:19px}
 .work nav{right:6vw;bottom:4.5vh;display:flex;gap:1.8vw}
-.work nav button{flex:1;text-align:left;background:none;color:#c5c5cc;font:inherit;font-size:clamp(15px,1.3vw,21px);padding:17px 0;border:none;border-top:1px solid #ffffff4a;cursor:pointer;transition:color .2s,border-color .2s}
-.work nav button:is([aria-pressed=true],:hover){color:white;border-color:var(--highlight)}
+.work nav button{flex:1;text-align:left;background:none;color:#c5c5cc;font:inherit;font-size:clamp(15px,1.3vw,21px);padding:17px 0;border:none;border-top:1px solid #ffffff4a;cursor:pointer}
+.work nav button[aria-pressed=true]{color:white;border-color:var(--highlight)}
 .work:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0d0d10 0%,#0d0d10ec 13%,transparent 29%)}
 @media(max-width:800px){
  .work-copy{width:88vw;top:48%;transform:none}
@@ -71,9 +71,6 @@ html:has(.city-tour){scroll-behavior:auto;scroll-padding-top:0}
  .city-tour .routes{font-size:13px;padding-left:40px}
  .city-tour .routes a:first-child{padding:12px}
 }
-@media(prefers-reduced-motion:reduce){
- .work nav button{transition:none}
-}
 .chapter .company,.work .company{font-size:clamp(16px,1.5vw,24px);color:var(--highlight);margin-bottom:4px}
 .chapter label{display:inline-flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
 .interlock{display:flex;align-items:center;gap:4px 1.2em;flex-wrap:wrap}
@@ -81,9 +78,7 @@ html:has(.city-tour){scroll-behavior:auto;scroll-padding-top:0}
 .chapter input{accent-color:var(--highlight);width:18px;height:18px;margin:0;cursor:pointer}
 .flash-actions{display:flex;gap:clamp(15px,2vw,32px)}
 .work-copy button{font:inherit;color:#c1c1c9;background:none;cursor:pointer;border:0;padding:10px 0;border-bottom:1px solid transparent}
-.work-copy button:hover{border-color:var(--highlight);color:var(--highlight)}
 .work-copy button[name=bat]{background:var(--highlight);color:#111;border:0;padding:10px 24px;min-width:128px;min-height:44px}
-.work-copy button[name=bat]:hover{background:#f6f5f3}
 .work-copy output{font:14px var(--mono);color:var(--highlight)}
 .work-copy :is(#translation,#runs){display:block;margin-top:12px}
 .work .proof{max-width:38ch}
@@ -111,9 +106,12 @@ html:has(.city-tour){scroll-behavior:auto;scroll-padding-top:0}
 .showcase header div>a,.showcase summary{display:flex;align-items:center;min-height:44px}
 .showcase summary{cursor:pointer;list-style:none}
 .showcase summary::-webkit-details-marker{display:none}
-.showcase summary:hover,.showcase details[open] summary{color:var(--highlight)}
-.showcase details nav{position:absolute;right:0;top:80%;background:#19191c;padding:10px 20px;box-shadow:0 14px 40px #0007}
-.showcase details a{display:flex;align-items:center;min-height:44px}
+.showcase header details[open] summary{color:var(--highlight)}
+.showcase details nav{position:absolute;right:0;top:80%;background:#17171b;border:1px solid #ffffff1f;border-radius:14px;padding:8px 20px;box-shadow:0 14px 40px #0007;transform-origin:top right;transition:opacity .16s var(--ease-out),transform .16s var(--ease-out);
+ @starting-style{opacity:0;transform:scale(.97)}
+}
+.showcase details nav a{display:flex;align-items:center;justify-content:space-between;gap:32px;min-height:44px}
+.showcase details nav small{color:#9a9ba6;font:13px var(--mono)}
 
 /* A normal document until the first WebGL frame, and after context loss. */
 .city-tour:not([data-ready]){
@@ -142,11 +140,13 @@ html:has(.city-tour){scroll-behavior:auto;scroll-padding-top:0}
  & details nav{top:100%;max-width:100%}
 }
 .showcase-contact{overflow-wrap:anywhere;display:flex;gap:clamp(16px,3vw,50px);align-items:center;flex-wrap:wrap;padding:8svh 6vw;background:#0d0d10;border-top:1px solid #ffffff30;font:500 clamp(16px,1.45vw,22px) var(--display)}
-.showcase-contact h2{font-size:clamp(36px,4.4vw,76px);line-height:1;letter-spacing:-.055em;margin:0 auto 0 0}
+.showcase-contact h2{font-size:clamp(36px,4.4vw,76px);line-height:1;letter-spacing:-.055em;margin:0}
+.showcase-contact>div{margin-right:auto}
+.showcase-contact p{margin:14px 0 0;color:#bbbcc7;font:400 clamp(15px,1.2vw,19px)/1.45 system-ui,sans-serif}
 .showcase-contact a{display:flex;align-items:center;min-height:44px}
-.showcase-contact a:first-of-type,.showcase-contact a:hover{color:#ff995e}
+.showcase-contact a:first-of-type{color:#ff995e}
 @media(max-width:800px){
  .showcase-contact{gap:8px 22px}
- .showcase-contact h2,.showcase-contact a:first-of-type{width:100%}
+ .showcase-contact>div,.showcase-contact a:first-of-type{width:100%}
  .showcase-contact a:first-of-type{font-size:clamp(18px,5.5vw,25px)}
 }
