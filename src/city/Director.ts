@@ -7,6 +7,8 @@ import {makeLab} from './Lab'
 import {isOpen,makeLock} from './Lock'
 import {lockSpot,onBike} from './Kix'
 import {beside,makeRide,sensor} from './Ride'
+import {makeLife} from './Life'
+import type {ActName,Scene} from './Life'
 import {benchAt,makeBench,playing} from './Bench'
 import {opening} from './Opening'
 import {makeAvatar} from './Avatar'
@@ -76,6 +78,15 @@ const pace=makePace(total,[
   [pause.length+ride.at+ride.length*.78,toScroll(chapters[0].fade[2]),.8],
   ...chapters.slice(1).map(({fade:[,from,to]})=>[toScroll(from),toScroll(to),1.1] as const)
 ])
+// What he does on his own while nothing else happens.
+type Place='letter'|'air'|'street'|'bench'|'saddle'|'lecture'|'lab'|'table'|'studio'|'crease'
+const habits:Record<Place,Scene['habits']>={
+  letter:['glance','glasses','stretch','think'],air:[],street:['glance'],bench:['glance','nod'],saddle:['glance'],
+  lecture:['glance','think','glasses'],lab:['glance','nod'],table:['glance','think','glasses'],
+  studio:['glance','glasses','stretch','think'],crease:['glance']
+}
+// How he takes each ball, and how long after the call.
+const verdicts:Record<string,[ActName,number]>={'SIX!':['cheer',.8],'FOUR!':['pump',.8],ONE:['nod',.8],BOWLED:['slump',.2]}
 export function mount(host:HTMLDivElement){
   const stage=host.querySelector('main')!
   const canvas=host.querySelector('canvas')!
@@ -108,7 +119,7 @@ export function mount(host:HTMLDivElement){
   const route=new T.Mesh(new T.TubeGeometry(routes[0],72,.043,6),new T.MeshBasicMaterial({color:0xff792d}))
   scene.add(route)
   const illuminate=lights(scene)
-  const stations=makeStations(scene),lock=makeLock(scene),bench=makeBench(scene),saddle=makeRide(avatar.root,avatar.rig)
+  const stations=makeStations(scene),lock=makeLock(scene),bench=makeBench(scene),saddle=makeRide(avatar.root,avatar.rig),life=makeLife(avatar)
   const campusDoor=makeCampus(scene,rooms)
   const shadow=new T.Mesh(new T.PlaneGeometry(2.2,1.3),new T.ShaderMaterial({
     transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -129,8 +140,19 @@ export function mount(host:HTMLDivElement){
   const unlockText=unlocker.firstElementChild!
   // Hold the button, or the sensor in the picture. A keyboard or a screen reader needs only one press.
   let held=false,canPlay=false,listed=-1
-  const spot=new T.Vector3()
-  function onSensor(event:PointerEvent){
+  const spot=new T.Vector3(),crown=new T.Vector3()
+  // Whether the pointer is on mini-me, with room for a fingertip.
+  function onHim(event:MouseEvent){
+    if(reduced.matches||(event.target as Element).closest('a,button,summary,label,input'))return false
+    const {left,top}=stage.getBoundingClientRect(),x=event.clientX-left,y=event.clientY-top
+    avatar.rig.hips.getWorldPosition(spot).project(camera)
+    avatar.rig.head.getWorldPosition(crown).project(camera)
+    const ax=(spot.x+1)*w/2,ay=(1-spot.y)*h/2,bx=(crown.x+1)*w/2,by=(1-crown.y)*h/2
+    // From the knees to the hair, along the line of his back.
+    const reach=Math.hypot(bx-ax,by-ay),k=T.MathUtils.clamp(((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(reach*reach||1),-.7,1.45)
+    return Math.hypot(ax+(bx-ax)*k-x,ay+(by-ay)*k-y)<Math.max(22,reach*.42)
+  }
+  function onSensor(event:MouseEvent){
     if(!canPlay||(event.target as Element).closest('a,button,summary,label'))return false
     spot.copy(bench.press).project(camera)
     const {left,top}=stage.getBoundingClientRect()
@@ -189,8 +211,19 @@ export function mount(host:HTMLDivElement){
     const {left,top}=stage.getBoundingClientRect()
     return projects.pick(camera,event.clientX-left,event.clientY-top,w,h)
   }
-  const point=(event:PointerEvent)=>{stage.style.cursor=onSensor(event)||hovered(event)>=0?'pointer':''}
-  const choose=(event:MouseEvent)=>projects.select(hovered(event))
+  const point=(event:PointerEvent)=>{
+    const over=onHim(event)
+    const {left,top}=stage.getBoundingClientRect()
+    life.point((event.clientX-left)/w*2-1,1-(event.clientY-top)/h*2,over)
+    // A touch screen has no cursor, and would flash the whole stage on the next tap.
+    stage.style.cursor=event.pointerType!=='touch'&&(over||onSensor(event)||hovered(event)>=0)?'pointer':''
+  }
+  // Things in the studio come first where he stands in front of them.
+  const choose=(event:MouseEvent)=>{
+    const object=hovered(event)
+    if(object>=0)projects.select(object)
+    else if(onHim(event)&&!onSensor(event))life.tap()
+  }
   stage.addEventListener('pointermove',point)
   stage.addEventListener('click',choose)
   function refresh(){dirty=true}
@@ -255,6 +288,31 @@ export function mount(host:HTMLDivElement){
     const target=anchors.find(({mark})=>mark===document.activeElement)
     if(target&&!target.el.inert)target.el.focus({preventScroll:true})
   }
+  // What he does when something happens around him.
+  const watched=new T.Vector3()
+  let wasOpen=false,wasCall='',greeted=false,welcomed=false,parted=false
+  function react(place:Place,open:boolean,call:string,t:number){
+    if(reduced.matches)return
+    // The relay and the motor follow the finger, so he waits for the wheel to turn.
+    if(open!==wasOpen){wasOpen=open;if(open&&place==='bench')life.play('pump',1)}
+    if(call!==wasCall){
+      const said=call.split('|')[1]
+      const verdict=verdicts[said]
+      if(wasCall&&place==='crease'&&verdict)life.play(...verdict)
+      wasCall=call
+    }
+    if(!greeted&&t===0){greeted=true;life.play('wave',.9)}
+    if(!welcomed&&place==='studio'&&t>=end-.004){welcomed=true;life.play('wave',.5)}
+    // Say goodbye once the contact details are on screen.
+    const leaving=scrollY>range+.2*h
+    if(leaving!==parted){parted=leaving;if(leaving&&place!=='crease')life.play('wave',.25)}
+  }
+  function answer(event:Event){
+    if(reduced.matches)return
+    if(event.target===stand)life.play(stand.checked?'no':'nod',.25)
+    else if(event.target===serve)life.play(serve.checked?'nod':'think',.2)
+  }
+  stage.addEventListener('change',answer)
   function draw(scroll:number,time:number){
     const {t,bench:progress,fit,mount}=clock(scroll)
     const ease=(a:number,b:number)=>smoothstep(t,a,b)
@@ -376,6 +434,22 @@ export function mount(host:HTMLDivElement){
     // The lift is quick: once the front door closes, mini-me is upstairs.
     const me=show>.3?home.me():undefined
     if(me)foot.copy(me.foot)
+    // His own life goes on top of the scene. It leaves his body alone while his hands are busy.
+    // It reads where he stood in the last frame, so it has to run before he is placed again.
+    const trip=T.MathUtils.clamp((t-pause.at)/(ride.at-pause.at),0,1)
+    const carrying=progress===1&&fit<1?T.MathUtils.smoothstep(trip,0,.14):0
+    const landed=ease(.056,.07),seated=shot.rise===1
+    const place:Place=seated?'letter':landed<1?'air':me?(me.selected===1?'crease':'studio'):staged>.5?'bench':sit>.05?'saddle':
+      hall>.5?'lecture':probe>.5?'lab':track>.5?'table':'street'
+    react(place,demo.open,home.call(),t)
+    const alive=reduced.matches?undefined:life.update({
+      time,camera,walking:me?me.walking:walking,
+      body:(seated?1:landed)*(1-Math.min(1,sit*4))*(1-carrying)*(me?.batting&&me.playing?0:1),
+      head:(seated?1:landed)*(1-.7*touch),
+      turns:!seated&&place!=='bench'&&!(me?.batting&&me.playing),left:seated,
+      focus:place==='bench'?(demo.closed?bench.motor:bench.press):place==='table'?traffic.car.getWorldPosition(watched):me?.focus,
+      habits:habits[place]
+    })
     const model=avatar.root
     const {left,right,top,bottom}=camera
     model.position.copy(shot.place(camera,foot,unit))
@@ -399,6 +473,7 @@ export function mount(host:HTMLDivElement){
       heading=heading+Math.atan2(Math.sin(facing-heading),Math.cos(facing-heading))*settled
     }
     if(me)heading=me.heading
+    if(alive)heading+=.96*Math.atan2(Math.sin(alive.viewer-heading),Math.cos(alive.viewer-heading))*alive.turn
     model.quaternion.slerp(new T.Quaternion().setFromAxisAngle(v(0,1,0),heading),shot.land)
     shadow.visible=shot.land===1&&sit<.05
     shadow.position.copy(foot);shadow.position.y=foot.y-.004
@@ -407,12 +482,13 @@ export function mount(host:HTMLDivElement){
     const step=me?me.stride:(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u)*3.1
     const handle=settled*(1-Math.abs(demo.moving))*.62
     saddle.rest()
-    avatar.pose(time,shot.rise,shot.arc,shot.brace,step,me?me.walking:walking,test+handle,inspect,0,0)
+    avatar.pose(time,shot.rise,shot.arc+(alive?.air??0),shot.brace+(alive?.crouch??0),step+(alive?.turn??0)*9,
+      Math.max(me?me.walking:walking,alive?.shuffle??0),test+handle,inspect,0,0)
     saddle.update(sit,touch,time)
-    const trip=T.MathUtils.clamp((t-pause.at)/(ride.at-pause.at),0,1)
     const box=bench.deliver(trip,fit,saddle.chest(),model.quaternion)
     if(progress===1&&fit<1)saddle.carry(box,T.MathUtils.smoothstep(trip,0,.14)*(1-T.MathUtils.smoothstep(fit,.66,.95)))
     avatar.play(!!me?.batting,me?.swing??0)
+    if(alive)life.apply()
     stations(t)
     lab.update(t,time)
     campusDoor(t>.62,foot,track>.99)
@@ -462,6 +538,7 @@ export function mount(host:HTMLDivElement){
     observer.disconnect()
     reduced.removeEventListener('change',refresh)
     stage.removeEventListener('input',refresh)
+    stage.removeEventListener('change',answer)
     stage.removeEventListener('pointerdown',hold)
     stage.removeEventListener('pointermove',point)
     for(const type of ['pointerup','pointercancel','blur'])removeEventListener(type,release)

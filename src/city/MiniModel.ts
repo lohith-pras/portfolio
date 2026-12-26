@@ -250,7 +250,7 @@ export function makeMiniHead(compact = false) {
   }
   function feature(color: number, points: XYZ[], depth = 0.6) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
-    sweep(
+    return sweep(
       color,
       path.getPoints(points.length * 3).map(({ x, y, z: r }) => [x, y, front(x, y) + 0.004, r]),
       depth,
@@ -272,8 +272,9 @@ export function makeMiniHead(compact = false) {
       [s * 0.06, 0.046, 0.033],
       [s * 0.068, -0.009, 0.031],
     )
-    // Curved almond-shaped eye with the pupil glancing toward the viewer.
+    // Curved almond-shaped eye with the pupil straight ahead, because the head does the looking.
     const eye = group(head, [s * 0.158, 0.34, 0.34])
+    eye.name = 'eye'
     eye.rotation.y = s * 0.29
     const ivory = new T.Color(0xf3e4da),
       iris = new T.Color(0x431807),
@@ -283,7 +284,7 @@ export function makeMiniHead(compact = false) {
       const arch = sqrt(4 * u * (1 - u))
       const y = arch * T.MathUtils.lerp(-0.055, 0.071, v)
       const z = 0.003 + 0.035 * (1 - (x / 0.098) ** 2 - (y / 0.078) ** 2)
-      const r = Math.hypot(x + 0.031, y - 0.008)
+      const r = Math.hypot(x + 0.006, y - 0.008)
       const color = pupil
         .clone()
         .lerp(iris, smooth(r, 0.037, 0.045) * (1 - smooth(r, 0.054, 0.062)))
@@ -293,7 +294,7 @@ export function makeMiniHead(compact = false) {
     })
     eyeSurface.material.roughness = 0.55
     eyeSurface.material.specularIntensity = 0.16
-    oval(eye, 0xfff4d7, [-0.049, 0.025, 0.032], [0.008, 0.008, 0.005])
+    oval(eye, 0xfff4d7, [-0.024, 0.025, 0.036], [0.008, 0.008, 0.005])
     line(
       eye,
       ink,
@@ -314,7 +315,7 @@ export function makeMiniHead(compact = false) {
         [s * 0.257, 0.448, 0.002],
       ],
       0.8,
-    )
+    ).name = 'brow'
     feature(ink, [
       [-s * 0.005, 0.164, 0.021],
       [s * 0.04, 0.164, 0.024],

@@ -224,7 +224,7 @@ async function main() {
         // The lowest picking point sits over the PC, right of the text and above the list.
         const spot = await page.evaluate(() => {
           const main = document.querySelector('main')
-          for (let y = 560; y > 200; y -= 12) for (let x = 760; x < 1100; x += 12) {
+          for (let y = 560; y > 200; y -= 12) for (let x = 760; x < 1060; x += 12) {
             main.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }))
             if (main.style.cursor === 'pointer') return [x, y]
           }
@@ -237,6 +237,12 @@ async function main() {
         assert.equal(await cursor(spot[0], spot[1] + top), 'pointer')
         await page.mouse.click(spot[0], spot[1] + top)
         assert.equal(await page.locator('.work nav [aria-pressed=true]').textContent(), 'Vigil')
+        // Mini-me stands to the right of the PC. He answers a click himself and leaves the project alone.
+        await page.getByRole('button', { name: 'Formula 1', exact: true }).click()
+        await page.waitForTimeout(2500)
+        assert.equal(await cursor(1104, 470 + top), 'pointer')
+        await page.mouse.click(1104, 470 + top)
+        assert.equal(await page.locator('.work nav [aria-pressed=true]').textContent(), 'Formula 1')
       }],
       ['rotating keeps the list and scene together', { viewport: { width: 1280, height: 720 } }, async page => {
         await page.goto(url + '#home')

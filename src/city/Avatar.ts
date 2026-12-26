@@ -60,9 +60,31 @@ export function makeAvatar() {
   part(upper, skin, [0, .516, .008], [.078, .102, .081])
 
   const head = joint(upper, [0, .56, .012])
-  const face = batch(makeMiniHead(true))
-  face.scale.setScalar(.51)
-  head.add(face)
+  // The eyes and brows stay loose from the rest of the head, so that they can move.
+  const model = makeMiniHead(true)
+  const eyes = model.children.filter(({ name }) => name === 'eye')
+  const brows = model.children.filter(({ name }) => name === 'brow')
+  model.remove(...eyes, ...brows)
+  const skull = batch(model)
+  skull.scale.setScalar(.51)
+  head.add(skull)
+  const lids = eyes.map(eye => {
+    const { x, y, z } = eye.position
+    eye.position.set(0, 0, 0)
+    const lid = batch(new THREE.Group().add(eye))
+    lid.position.set(x, y, z)
+    return lid
+  })
+  skull.add(...lids, ...brows)
+
+  /** `shut` closes the eyes from 0 to 1. `brow` runs from worried (-1) to raised (1). */
+  function face(shut: number, brow: number) {
+    for (const lid of lids) lid.scale.y = 1 - .93 * shut
+    brows.forEach((mesh, index) => {
+      mesh.position.y = .028 * brow - .022 * shut
+      mesh.rotation.z = (index ? 1 : -1) * .07 * Math.min(0, brow)
+    })
+  }
 
   const arms = [-1, 1].map(side => {
     const shoulder = joint(upper, [side * .202, .405, .002])
@@ -184,5 +206,5 @@ export function makeAvatar() {
     head.rotation.x = .02
   }
 
-  return { root, pose, play, rig: { hips, upper, head, arms, legs } }
+  return { root, pose, play, face, rig: { hips, upper, head, arms, legs, bat } }
 }

@@ -15,32 +15,33 @@ const floor=onBike(500,604).y,toes=onBike(452,604).x
 const seat=.07,sole=.105
 const {lerp,smoothstep}=T.MathUtils
 
+const x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),basis=new T.Matrix4(),turn=new T.Quaternion()
+// Two-bone reach. `way` is the direction the elbow or knee should point, in the parent's space.
+export function reach(first:T.Object3D,second:T.Object3D,end:number,target:T.Vector3,way:T.Vector3,hinge:number,weight:number){
+  if(weight<=0)return
+  first.parent!.updateWorldMatrix(true,false)
+  const goal=first.parent!.worldToLocal(target.clone()).sub(first.position)
+  const a=second.position.length(),b=end
+  const d=T.MathUtils.clamp(goal.length(),Math.abs(a-b)+.001,a+b-.0005)
+  goal.normalize()
+  const side=way.clone().addScaledVector(goal,-way.dot(goal)).normalize()
+  const angle=Math.acos(T.MathUtils.clamp((a*a+d*d-b*b)/(2*a*d),-1,1))
+  const bone=goal.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle))
+  const rest=goal.multiplyScalar(d).addScaledVector(bone,-a).normalize()
+  y.copy(bone).negate();x.crossVectors(side,bone).normalize().multiplyScalar(hinge);z.crossVectors(x,y)
+  turn.setFromRotationMatrix(basis.makeBasis(x,y,z))
+  first.quaternion.slerp(turn,weight)
+  rest.applyQuaternion(turn.invert())
+  second.quaternion.slerp(turn.setFromAxisAngle(x.set(1,0,0),Math.atan2(-rest.z,-rest.y)),weight)
+}
+
 export function makeRide(root:T.Object3D,{hips,upper,head,arms,legs}:Rig){
   // The sculpted hand is a fist, so the ride adds the finger that does the unlocking.
   const finger=new T.Mesh(new T.CapsuleGeometry(.0155,.055,4,10),new T.MeshStandardMaterial({color:'#b9693d',roughness:.72}))
   finger.position.set(0,-.112,.012)
   arms[1].hand.add(finger)
   const tip=.155
-  const x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),basis=new T.Matrix4(),turn=new T.Quaternion()
   const world=new T.Quaternion(),spare=new T.Quaternion()
-  // Two-bone reach. `way` is the direction the elbow or knee should point, in the parent's space.
-  function reach(first:T.Object3D,second:T.Object3D,end:number,target:T.Vector3,way:T.Vector3,hinge:number,weight:number){
-    if(weight<=0)return
-    first.parent!.updateWorldMatrix(true,false)
-    const goal=first.parent!.worldToLocal(target.clone()).sub(first.position)
-    const a=second.position.length(),b=end
-    const d=T.MathUtils.clamp(goal.length(),Math.abs(a-b)+.001,a+b-.0005)
-    goal.normalize()
-    const side=way.clone().addScaledVector(goal,-way.dot(goal)).normalize()
-    const angle=Math.acos(T.MathUtils.clamp((a*a+d*d-b*b)/(2*a*d),-1,1))
-    const bone=goal.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle))
-    const rest=goal.multiplyScalar(d).addScaledVector(bone,-a).normalize()
-    y.copy(bone).negate();x.crossVectors(side,bone).normalize().multiplyScalar(hinge);z.crossVectors(x,y)
-    turn.setFromRotationMatrix(basis.makeBasis(x,y,z))
-    first.quaternion.slerp(turn,weight)
-    rest.applyQuaternion(turn.invert())
-    second.quaternion.slerp(turn.setFromAxisAngle(x.set(1,0,0),Math.atan2(-rest.z,-rest.y)),weight)
-  }
   const loose=[...arms.flatMap(({shoulder,elbow,hand})=>[shoulder,elbow,hand]),...legs.flatMap(({thigh,knee,ankle})=>[thigh,knee,ankle])]
   return {
     // The walking pose only turns some axes, so clear what the ride left behind before each pose.

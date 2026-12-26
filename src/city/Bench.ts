@@ -287,6 +287,8 @@ export function makeBench(scene:T.Scene){
   return {
     /** World position of the sensor, so that a press on the picture can find it. */
     press:press.clone().add(benchAt),
+    /** World position of the motor's wheel. */
+    motor:new T.Vector3(...wheel).add(benchAt),
     toggle(){if(open){open=false;charge=0}else charge=1},
     /**
      * Moves the finished unit from the bench to his chest while he walks (`trip`), then from the saddle into

@@ -88,7 +88,7 @@ export function makeTraffic(){
     }
   })
   const off=new T.Color(0x3b3c47),orange=new T.Color(0xff8038),sensor=new T.Vector3(),toward=new T.Vector2()
-  return {circuit,root,update(time:number,serve:boolean){
+  return {circuit,root,car,update(time:number,serve:boolean){
     const angle=time*.22,{car:target,sending,serving}=field.uniforms
     target.value.set(48*Math.cos(angle),34*Math.sin(angle))
     const heading=Math.atan2(34*Math.cos(angle),-48*Math.sin(angle))

@@ -97,6 +97,7 @@ export function makeHome(scene:T.Scene,button:HTMLButtonElement,score:Element){
     last=selected
   }
   const point=new T.Vector3()
+  const watched=new T.Vector3()
   return {
     bat,update,
     runs:()=>runs,call:()=>balls+'|'+said,
@@ -111,8 +112,10 @@ export function makeHome(scene:T.Scene,button:HTMLButtonElement,score:Element){
       return best
     },
     me:()=>({
-      foot:at.clone().add(floor),heading,stride,walking,
-      batting:last===1&&walking<.4,
+      foot:at.clone().add(floor),heading,stride,walking,selected:last,
+      // His eyes follow the ball, then go back to the thing he stands at.
+      focus:ball.visible?ball.position:watched.fromArray(objects[Math.max(0,last)]).add(floor),
+      batting:last===1&&walking<.4,playing:live||waiting||time-hit<.9,
       swing:T.MathUtils.smoothstep(time-hit,0,.13)*(1-T.MathUtils.smoothstep(time-hit,.45,.9))
     })
   }
