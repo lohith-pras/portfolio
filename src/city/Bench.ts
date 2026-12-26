@@ -309,7 +309,7 @@ export function makeBench(scene:T.Scene){
       const pack=packed=smoothstep(progress,.93,1)
       if(!playing(progress)){open=false;charge=0}
       else if(!open){
-        charge=clamp(charge+(charge>=1?0:held?wait/.8:-wait*2),0,1)
+        charge=clamp(charge+(charge>=1?0:held?wait/.8:-wait*5),0,1)
         if(charge>=1){open=true;since=time}
       }
       // One thing after another: green, stand up, relay, then the motor. All at once when motion is reduced.

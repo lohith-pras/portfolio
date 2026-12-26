@@ -89,10 +89,12 @@ export function makeLock(scene:T.Scene){
   const {lerp,smoothstep}=T.MathUtils
   let rise=0,previous=0
   // `raised` is the stand, `pressed` the finger on the sensor. Returns how far the lock has opened, and the unit has risen.
-  return (time:number,raised:number,pressed:number,down:boolean,open:boolean)=>{
+  // `bay` is how far the shutter is up. Behind closed slats the work light would show as a white spot.
+  return (time:number,bay:number,raised:number,pressed:number,down:boolean,open:boolean)=>{
     // Time stands still under reduced motion, so the unit is simply there or not.
     rise=time?T.MathUtils.damp(rise,Number(open),7,Math.max(0,time-previous)):Number(open)
     previous=time
+    fill.intensity=15*bay
     const unlock=down?0:smoothstep(pressed,.75,1)
     unit.visible=rise>.01
     // It lifts out from under the cap, passes in front of the rider and settles behind his back.

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {chapters,end,leave} from './story'
+import {build,chapters,end,leave} from './story'
 import {makeGlide,makePace} from './scroll'
 import {makeProjects} from './Projects'
 import {makeStations} from './Stations'
@@ -180,7 +180,7 @@ export function mount(host:HTMLDivElement){
     host.append(mark)
     return {mark,el}
   })
-  host.dataset.ready=''
+  host.dataset.ready=scrollY<innerHeight*.1&&location.hash.length<2?'top':''
   let onCampus=false
   // Things in the studio open their project. The buttons do the same for keyboards.
   function hovered(event:MouseEvent){
@@ -347,7 +347,7 @@ export function mount(host:HTMLDivElement){
     camera.near=lerp(camera.near,101,smoothstep(show,.75,.99))
     const sit=T.MathUtils.smoothstep(mount,0,.3)*(1-ease(.296,.322))
     const touch=T.MathUtils.smoothstep(mount,.42,.68)*(1-ease(.284,.298))
-    const {unlock,rise}=lock(time,ease(.246,.262)*(1-ease(.31,.325)),touch,stand.checked,workings.open&&riding>.5)
+    const {unlock,rise}=lock(time,ease(.19,.24),ease(.246,.262)*(1-ease(.31,.325)),touch,stand.checked,workings.open&&riding>.5)
     // Look down on the bench from the open bay, cutting away the door frame in front of it.
     const over=(from:number,to:number)=>lerp(from,to,staged)
     center.lerp(v(benchAt.x,desk?1.62:1.72,11.25),staged)
@@ -423,6 +423,8 @@ export function mount(host:HTMLDivElement){
       listed=demo.step
       steps.forEach((item,i)=>item.toggleAttribute('data-shown',i===listed))
     }
+    const call=demo.closed?'Unlocked. The motor runs.':build[5].text
+    if(steps[5].textContent!==call)steps[5].textContent=call
     const status=!canPlay?'':demo.closed?'Motor running':demo.open?'Finger authorised':demo.charge>0?'Reading finger…':'Locked'
     if(battery.value!==status)battery.value=status
     const action=demo.open?'Lock it again':'Hold to unlock'
@@ -468,6 +470,7 @@ export function mount(host:HTMLDivElement){
     unlocker.removeEventListener('click',tap)
     unlocker.removeEventListener('contextmenu',quiet)
     unlockText.textContent='Hold to unlock'
+    steps[5].textContent=build[5].text
     workings.removeEventListener('toggle',refresh)
     stage.removeEventListener('click',choose)
     stage.style.cursor=''

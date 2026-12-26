@@ -1,10 +1,9 @@
 .heroes.showcase{--highlight:#ff995e;background:#0d0d10;color:#f6f5f3;overflow:clip}
-.showcase header span,.showcase a:hover{color:var(--highlight)}
+.showcase header span{color:var(--highlight)}
 .showcase .hello{width:44%;padding-top:4vw}
 .showcase .first,.showcase h1{font-weight:500}
 .showcase p{color:#d1d2db;max-width:36ch;font:400 clamp(18px,1.55vw,24px)/1.45 system-ui,sans-serif;margin:24px 0 32px}
 .showcase .routes a:first-child{background:#f6f5f3;color:#111;padding:14px 26px}
-.showcase .routes a:first-child:hover{background:var(--highlight)}
 .heroes.showcase section{padding:0;min-height:0}
 @media(max-width:800px){
   .showcase section{gap:12px}

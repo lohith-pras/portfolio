@@ -1,0 +1,41 @@
+/* How the interface answers: press, hover, and things that open. Loaded last. */
+.showcase,.showcase-contact{--ease-out:cubic-bezier(.23,1,.32,1)}
+.showcase :is(a,button,summary),.showcase-contact a{transition:color .15s ease,background-color .15s ease,border-color .15s ease,transform .16s var(--ease-out)}
+.tour-controls a:before{transition:background-color .2s ease}
+.showcase :is(button,summary,.routes a):active{transform:scale(.97)}
+@media(hover:hover) and (pointer:fine){
+ .showcase a:hover,.showcase summary:hover,.showcase-contact a:hover,.ni button:hover{color:var(--highlight,#ff995e)}
+ .how summary:hover{color:#fff}
+ .showcase .routes a:first-child:hover{color:#111;background:var(--highlight)}
+ .tour-controls a:hover:before{background:var(--highlight)}
+ .unlock button:hover{border-color:#fff}
+ .work nav button:hover{color:#fff;border-color:var(--highlight)}
+ .work-copy button:hover{border-color:var(--highlight);color:var(--highlight)}
+ .work-copy button[name=bat]:hover{color:#111;background:#f6f5f3}
+}
+/* On a wide screen a panel opens below its summary and nothing above it moves. */
+.city-tour[data-ready] .panel{transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);
+ @starting-style{opacity:0;transform:translateY(-6px)}
+}
+@media(min-width:801px){
+ .city-tour[data-ready] .panel{position:absolute;top:100%;left:0;width:100%;max-height:calc(56svh - 195px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+ /* The thesis has the most to say, so it starts higher. */
+ .chapter:has(.switches){top:40%}
+ .city-tour[data-ready] .switches+.how .panel{max-height:calc(60svh - 245px)}
+}
+.city-tour[data-ready] .experiment{transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);
+ @starting-style{opacity:0;transform:translateY(6px)}
+}
+/* The first frame fades in over the still picture it replaces. */
+.city-tour[data-ready] .world{transition:opacity .4s ease;
+ @starting-style{opacity:0}
+}
+.city-tour[data-ready=top] .atlas:after{content:"";position:absolute;inset:0;background:url(/showcase-city.webp) center/contain no-repeat;opacity:0;transition:opacity .5s ease;
+ @starting-style{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+ .showcase :is(button,summary,.routes a):active{transform:none}
+ .city-tour[data-ready] :is(.panel,.experiment),.showcase details nav{transform:none;
+  @starting-style{transform:none}
+ }
+}

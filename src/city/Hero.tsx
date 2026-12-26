@@ -6,6 +6,7 @@ import './journey.css'
 import './isac.css'
 import './ni.css'
 import './deltax.css'
+import './feel.css'
 
 import {build,chapters} from './story'
 
@@ -61,8 +62,9 @@ export default function Hero(){
       <div>
         <details><summary>Index</summary>
           <nav aria-label="Index" onClick={e=>e.currentTarget.closest('details')!.open=false}>
-            {chapters.map(({id,company,place})=><a key={id} href={'#'+id}>{company} · {place.split(' · ')[0]}</a>)}
-            <a href="#home">Home · Other projects</a>
+            <a href="#bench">First, on the bench <small>Delta X · 2022–23</small></a>
+            {chapters.map(({id,company,place,title})=><a key={id} href={'#'+id}>{title} <small>{company.replace(/ (Automotive|Erlangen.*)$/,'')} · {place.split(' · ')[0]}</small></a>)}
+            <a href="#home">Home <small>Other projects</small></a>
           </nav>
         </details>
         <a href="#home">Projects</a>
@@ -98,15 +100,15 @@ export default function Hero(){
         <label><input type="checkbox" name="stand"/> Lower the side stand</label>
         <output id="motor"/>
       </div>}
-      {i===0&&<details className="how"><summary>How it works</summary>
+      {i===0&&<details className="how"><summary>How it works</summary><div className="panel">
         <dl>
           <dt>Locked by default</dt><dd>The ESP32 starts locked, and locks itself again.</dd>
           <dt>Two switches</dt><dd>If the relay sticks, a solid-state relay still cuts the motor.</dd>
           <dt>Sealed box</dt><dd>WiFi diagnostics find faults without opening it.</dd>
         </dl>
         <small>Illustrative model</small>
-      </details>}
-      {i===2&&<details className="ni"><summary>Explore the lab</summary>
+      </div></details>}
+      {i===2&&<details className="ni"><summary>Explore the lab</summary><div className="panel">
         <div className="lab-steps" role="group" aria-label="Analysis step">
           {labSteps.map((name,step)=><button key={name} type="button" name="step" aria-pressed={step===0}>{name}</button>)}
         </div>
@@ -133,18 +135,18 @@ export default function Hero(){
         </div>
         <output id="lab" aria-live="polite"/>
         <small className="demo">Demo data</small>
-      </details>}
+      </div></details>}
       {i===3&&<div className="switches">
         <label><input type="checkbox" defaultChecked name="serve"/> Connect both phones</label>
       </div>}
       {i===3&&<details className="how">
-        <summary>How it works</summary>
+        <summary>How it works</summary><div className="panel">
         <dl>
           <dt>The problem</dt><dd>I model the car as a flat plate. It reflects like a mirror, so its echo changes with every turn.</dd>
           <dt>The agent</dt><dd>A Kalman filter predicts where the car is and how sure it is. My PPO agent then sets the power and beam of each radio. All four listen for the echo.</dd>
           <dt>This scene</dt><dd>An illustration, not data from the thesis. Orange beams look for the car, blue ones serve the phones.</dd>
         </dl>
-      </details>}
+      </div></details>}
     </article>)}
     <div className="work" id="home">
       <div className="work-copy">
@@ -182,7 +184,7 @@ export default function Hero(){
     </div>
   </main></div>
   <footer className="showcase-contact" id="contact">
-    <h2>Get in touch</h2>
+    <div><h2>Get in touch</h2><p>Today I work on wireless systems at Fraunhofer IIS.</p></div>
     <a href={'mailto:'+email}>{email} ↗</a>
     <a href="https://www.linkedin.com/in/loh-pras">LinkedIn ↗</a>
     <a href={github}>GitHub ↗</a>

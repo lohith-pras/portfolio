@@ -1,13 +1,12 @@
 .switches{display:flex;flex-wrap:wrap;gap:0 24px}
 
-/* "How it works" is styled in deltax.css. This one has more text, so it scrolls on short screens. */
-.city-tour[data-ready] .how dl{max-height:calc(100svh - 330px);overflow-y:auto}
-.city-tour[data-ready] .chapter:has(>.how[open])>.switches{display:none}
+/* "How it works" is styled in deltax.css. */
 .city-tour:not([data-ready]) .switches{display:none}
 @media(max-width:800px){
+ .city-tour[data-ready] .chapter:has(>.how[open])>.switches{display:none}
  .switches{gap:0 8px}
  .switches label{font-size:14px;gap:8px}
- .city-tour[data-ready] .how dl{max-height:calc(46svh - 190px)}
+ .city-tour[data-ready] .how dl{max-height:calc(46svh - 190px);overflow-y:auto}
 }
 @media(max-width:800px) and (max-height:745px){
  .city-tour[data-ready] .how dl{max-height:calc(51svh - 190px)}

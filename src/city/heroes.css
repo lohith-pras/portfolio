@@ -2,7 +2,7 @@
 .heroes header,.heroes header div,.heroes section,.heroes .routes{display:flex;align-items:center;justify-content:space-between;gap:2.4vw}
 .heroes header{padding:22px 0}
 .heroes header>a{font-size:30px;letter-spacing:-2px}
-.heroes header span,.heroes a:hover{color:#bd4324}
+.heroes header span{color:#bd4324}
 .heroes section{flex:1;position:relative;min-height:clamp(475px,65vh,620px)}
 .heroes .hello{width:46%;padding-top:5vw;z-index:1}
 .heroes h1{font-size:3.85vw;line-height:1.1;margin:0;letter-spacing:-.045em}
@@ -11,7 +11,6 @@
 .heroes p{margin:26px 0 30px;max-width:38ch;font:400 clamp(17px,1.45vw,23px)/1.5 system-ui;color:#385365}
 .heroes .routes{justify-content:flex-start;flex-wrap:wrap}
 .heroes .routes a:first-child{border-radius:30px;color:white;background:#103849;padding:14px 24px}
-.heroes .routes a:first-child:hover{background:#ad3c23}
 @media(max-width:800px){
 .heroes section{flex-direction:column;justify-content:center}
 .heroes .hello{width:100%;padding-top:13vw}
