@@ -370,7 +370,7 @@ export function mount(host:HTMLDivElement){
     const [bay,probe,track]=shots
     const inside=bay+probe+track
     // Walk up to an establishing view, then push through the open bay to the workbench.
-    const targets=[v(-15,2.2,12).lerp(v(-14.86,1.74,12.3),bay),v(-15,2.8,-6).lerp(v(-15.92,1.83,-6.2),probe),v(12,3,3).lerp(v(8.95,1.5,-6.5),track)]
+    const targets=[v(-15,2.2,12).lerp(v(-14.86,1.74,12.3),bay),v(-15,2.8,-6).lerp(v(-15.92,1.83,-6.2),probe),v(12,3,3).lerp(v(9.05,1.5,-6.5),track)]
     const center=v(1,4,-5).lerp(foot.clone().add(v(0,2,0)),enter*.4)
     center.multiplyScalar(1-focus)
     targets.forEach((p,i)=>center.addScaledVector(p,weights[i]))
@@ -378,7 +378,7 @@ export function mount(host:HTMLDivElement){
     center.lerp(v(8.95,2.62,-9.4),hall)
     const wide=Math.min(w/96,h/70)
     const detail=Math.min(w/(desk?25:20-8*garage),h/(desk?16:36-14*garage))
-    const close=Math.min(w/(desk?11+.7*track-1.75*probe:6.4+1.7*track-.55*probe),h/(desk?7-probe:11.5))
+    const close=Math.min(w/(desk?11+1.5*track-1.75*probe:6.4+1.7*track-.55*probe),h/(desk?7-probe:11.5))
     // Walk home with mini-me, then rise from the front door to the rooftop studio.
     center.lerp(foot.clone().add(v(0,2,0)),homeward)
     center.lerp(v(4.7,15.63,-30.7),show)

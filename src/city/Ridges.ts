@@ -26,7 +26,8 @@ export function makeRidges(width:number,height:number){
         if(rank>=0.)c=mix(c,vec3(1.,.3,.06)*(2.5-.2*rank),passed);
         if(row<.5)c=vec3(1.,.84,.66)*1.9;
         vec3 fill=vec3(.0025,.004,.009)+c*.16*exp(-below*9.);
-        gl_FragColor=vec4(fill+c*line,1.);
+        // From the street the lines are too thin to tell apart, and would add up to a bright sheet.
+        gl_FragColor=vec4(fill+c*line*(1.-.95*smoothstep(.012,.024,fwidth(below))),1.);
       }`
   })
   const mesh=new T.Mesh(new T.BufferGeometry(),material)
