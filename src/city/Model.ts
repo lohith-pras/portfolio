@@ -133,7 +133,9 @@ export function wearModel(root:T.Group,rig:Rig,ready:()=>void){
     }
     face=(shut,brow,smile,gazeX,gazeY)=>{look.set(gazeY,gazeX,0);for(const mesh of lids){
       const at=mesh.morphTargetDictionary!,set=(name:string,value:number)=>{if(name in at)mesh.morphTargetInfluences![at[name]]=clamp(value,0,1)}
-      set('blink_L',shut);set('blink_R',shut);set('brow_up',brow);set('brow_down',-brow);set('smile',smile)
+      // At rest his eyelids are relaxed. A full smile opens his mouth, or it would not read from afar.
+      const lid=.12+.88*shut
+      set('blink_L',lid);set('blink_R',lid);set('brow_up',brow);set('brow_down',-brow);set('smile',smile);set('mouth_open',.6*smile**4)
     }}
     root.add(scene)
     ready()
