@@ -20,7 +20,10 @@ export function wearModel(root:T.Group,rig:Rig,ready:()=>void){
     const bones=new Map<string,T.Bone>(),meshes:T.Mesh[]=[]
     scene.traverse(o=>{
       if(o instanceof T.Bone)bones.set(o.name.replace(/^mixamorig:?/,''),o)
-      if(o instanceof T.Mesh){o.castShadow=false;o.frustumCulled=false;meshes.push(o)}
+      // The painted highlight glows, and fills the whole eye when he is small.
+      if(o.name==='Glint')o.visible=false
+      // He arrives after key.ts has set the shadows of the scene.
+      if(o instanceof T.Mesh){o.castShadow=true;o.frustumCulled=false;meshes.push(o)}
     })
     clear=()=>{
       root.remove(scene)
