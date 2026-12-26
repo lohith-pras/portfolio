@@ -12,6 +12,7 @@ import type {ActName,Scene} from './Life'
 import {benchAt,makeBench,playing} from './Bench'
 import {opening} from './Opening'
 import {makeAvatar} from './Avatar'
+import {gait} from './Model'
 import {makeTraffic} from './Traffic'
 import {makeBuildings} from './Buildings'
 import {makeCampus} from './Campus'
@@ -90,13 +91,14 @@ const verdicts:Record<string,[ActName,number]>={'SIX!':['cheer',.8],'FOUR!':['pu
 export function mount(host:HTMLDivElement){
   const stage=host.querySelector('main')!
   const canvas=host.querySelector('canvas')!
+  let here=false
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,350)
-  const avatar=makeAvatar(),traffic=makeTraffic()
+  const avatar=makeAvatar(()=>{here=true;refresh()}),traffic=makeTraffic()
   const {root:buildings,...rooms}=makeBuildings()
   const city=batch(buildings)
   const landscape=batch(streets())
@@ -301,7 +303,7 @@ export function mount(host:HTMLDivElement){
       if(wasCall&&place==='crease'&&verdict)life.play(...verdict)
       wasCall=call
     }
-    if(!greeted&&t===0){greeted=true;life.play('wave',.9)}
+    if(!greeted&&t===0&&here){greeted=true;life.play('wave',.9)}
     if(!welcomed&&place==='studio'&&t>=end-.004){welcomed=true;life.play('wave',.5)}
     // Say goodbye once the contact details are on screen.
     const leaving=scrollY>range+.2*h
@@ -479,16 +481,18 @@ export function mount(host:HTMLDivElement){
     shadow.position.copy(foot);shadow.position.y=foot.y-.004
     const inspect=ease(.588,.606)*(1-ease(.634,.65))
     const test=ease(.932,.949)*(1-ease(.961,.978))
-    const step=me?me.stride:(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u)*3.1
+    const step=me?me.stride:(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u)*gait
     const handle=settled*(1-Math.abs(demo.moving))*.62
     saddle.rest()
-    avatar.pose(time,shot.rise,shot.arc+(alive?.air??0),shot.brace+(alive?.crouch??0),step+(alive?.turn??0)*9,
-      Math.max(me?me.walking:walking,alive?.shuffle??0),test+handle,inspect,0,0)
+    const stepped=step+(alive?.turn??0)*9,strolling=Math.max(me?me.walking:walking,alive?.shuffle??0)
+    avatar.pose(time,shot.rise,shot.arc+(alive?.air??0),shot.brace+(alive?.crouch??0),stepped,strolling,test+handle,inspect,0,0)
     saddle.update(sit,touch,time)
     const box=bench.deliver(trip,fit,saddle.chest(),model.quaternion)
     if(progress===1&&fit<1)saddle.carry(box,T.MathUtils.smoothstep(trip,0,.14)*(1-T.MathUtils.smoothstep(fit,.66,.95)))
     avatar.play(!!me?.batting,me?.swing??0)
     if(alive)life.apply()
+    const hands=alive?life.hands():[0,0],both=test+handle
+    avatar.model.update(stepped,strolling*(1-carrying)*shot.land,[Math.max(hands[0],both),Math.max(hands[1],both,inspect)])
     stations(t)
     lab.update(t,time)
     campusDoor(t>.62,foot,track>.99)
@@ -550,6 +554,7 @@ export function mount(host:HTMLDivElement){
     stage.style.cursor=''
     lab.dispose()
     projects.dispose()
+    avatar.model.dispose()
     delete host.dataset.ready
     host.removeAttribute('style')
     nav.inert=true

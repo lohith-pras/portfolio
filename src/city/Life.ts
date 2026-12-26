@@ -19,7 +19,7 @@ const leap=(t:number,from:number,to:number)=>t>from&&t<to?4*(t-from)*(to-t)/(to-
 // Arms go up past his front, and swing back first to gather speed.
 const up:Arm={x:-2.65,z:.5,elbow:-.2,out:0},back:Arm={x:.6,z:.3,elbow:-.45,out:0}
 // Points on his face, measured from the neck joint.
-const hinge=new T.Vector3(-.175,.165,.225),chin=new T.Vector3(-.035,-.01,.25)
+const hinge=new T.Vector3(-.118,.125,.15),chin=new T.Vector3(-.03,-.025,.165)
 
 const acts={
   wave:[2.5,t=>({viewer:true,smile:1,brow:.7,roll:.1,sway:.05,
@@ -70,7 +70,7 @@ export type Scene={
   habits:readonly (ActName|'glance')[]
 }
 
-export function makeLife({root,rig,face}:ReturnType<typeof makeAvatar>){
+export function makeLife({root,rig,model}:ReturnType<typeof makeAvatar>){
   const {hips,upper,head,arms,legs,bat}=rig
   const yaw=spring(2.1,.82),pitch=spring(2.3,.85),attention=spring(1.7,1)
   const roll=spring(1.8,.7),nod=spring(4.5,.7),shake=spring(5,.75),lean=spring(2,.42),sway=spring(1.5,.7)
@@ -81,7 +81,7 @@ export function makeLife({root,rig,face}:ReturnType<typeof makeAvatar>){
   let act:readonly [number,(t:number)=>Act]|undefined,began=0,queued:ActName|undefined,after=0,lead=0,fresh=false
   let time=0,before=0,strolled=0,quiet=0,hop=0,shut=0,free=0,looks=0
   let blink=2,twice=false,habit=5,glance=0,drift=0,driftX=0,driftY=0,side=1,shifted=4,last:string|undefined,tapped=0
-  let pointed=-9,near=false
+  let pointed=-9,near=false,aimX=0,aimY=0
   const pointer=new T.Vector2(),aim=new T.Vector3(),toward=new T.Vector3(),spot=new T.Vector3(),target=new T.Vector3(),elbowWay=new T.Vector3()
 
   function play(name:ActName,delay=0){
@@ -149,12 +149,13 @@ export function makeLife({root,rig,face}:ReturnType<typeof makeAvatar>){
         const [a,b]=angles(depth)
         // Past his shoulder it is more natural to ignore it than to twist.
         watching=(now.viewer||glance>time?1:.9)*(1-smoothstep(Math.abs(a),1.75,2.25))
-        if(watching>.01){yaw.to(clamp(a,-1.25,1.25),dt);pitch.to(clamp(b,-.5,.26),dt)}
+        if(watching>.01){aimX=clamp(a,-1.25,1.25);aimY=clamp(b,-.5,.26)}
       }else if(scene.focus){
         const [a,b]=angles(scene.focus)
         watching=.8*(1-smoothstep(Math.abs(a),1.5,2))
-        yaw.to(clamp(a,-1.1,1.1)+driftX,dt);pitch.to(clamp(b,-.45,.2)+driftY,dt)
-      }else{yaw.to(driftX,dt);pitch.to(driftY,dt)}
+        aimX=clamp(a,-1.1,1.1)+driftX;aimY=clamp(b,-.45,.2)+driftY
+      }else{aimX=driftX;aimY=driftY}
+      yaw.to(aimX,dt);pitch.to(aimY,dt)
       attention.to(watching*looks,dt)
       if(time>drift){drift=time+.9+2.2*random();driftX=(random()-.5)*.2;driftY=(random()-.5)*.09}
 
@@ -192,6 +193,8 @@ export function makeLife({root,rig,face}:ReturnType<typeof makeAvatar>){
       shut=Math.max(lid>0?smoothstep(lid,0,.06)*(1-smoothstep(lid,.09,.19)):0,shut>.01||now.shut?clamp(shut+(now.shut?dt/.09:-dt/.13),0,1):0)
       return {crouch:crouch.x*free,air:hop*3.4*free,turn:turn.x*free,viewer,shuffle:shuffle*free}
     },
+    /** How much a gesture uses each arm. */
+    hands:()=>limbs.map(({weight},i)=>clamp(Math.max(weight.x,i===lead?touch.x:0),0,1)*free),
     /** Runs after every other pose. */
     apply(){
       const w=attention.x,standing=free*(1-clamp(hop*20,0,1))
@@ -219,11 +222,11 @@ export function makeLife({root,rig,face}:ReturnType<typeof makeAvatar>){
         // The point is on his head, so the hand follows when the head moves.
         root.updateWorldMatrix(true,true)
         head.localToWorld(spot.copy(target).setX(target.x*sign))
-        reach(shoulder,elbow,hand.position.length()+.05,spot,elbowWay.set(-.7*sign,-1,.15),-1,clamp(touch.x,0,1)*free)
+        reach(shoulder,elbow,hand.position.length()+.13,spot,elbowWay.set(-.7*sign,-1,.15),-1,clamp(touch.x,0,1)*free)
       }
       // He lifts the bat with the arm that holds it.
       bat.rotation.x=lerp(bat.rotation.x,-.15,clamp(limbs[1].weight.x,0,1)*free)
-      face(shut,brow.x)
+      model.face(shut,brow.x,smile.x,clamp(aimX-yaw.x,-.4,.4)*w,clamp(aimY-pitch.x,-.25,.25)*w)
     }
   }
 }

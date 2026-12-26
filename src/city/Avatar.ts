@@ -1,20 +1,17 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
-import { makeMiniHead } from './MiniModel'
-import { batch } from './Streets'
+import { wearModel } from './Model'
 
 type Point = [number, number, number]
 
-const ball = new THREE.SphereGeometry(1, 16, 12)
 const box = new RoundedBoxGeometry(1, 1, 1, 2, .22)
-const vector = (point: Point) => new THREE.Vector3(...point)
 
 function pigment(color: string, roughness = .72) {
   return new THREE.MeshStandardMaterial({ color, roughness })
 }
 
-function part(parent: THREE.Group, material: THREE.Material, at: Point, size: Point, geometry: THREE.BufferGeometry = ball) {
+function part(parent: THREE.Group, material: THREE.Material, at: Point, size: Point, geometry: THREE.BufferGeometry) {
   const mesh = new THREE.Mesh(geometry, material)
   mesh.position.set(...at)
   mesh.scale.set(...size)
@@ -30,105 +27,46 @@ function joint(parent: THREE.Group, at: Point) {
   return group
 }
 
-function seam(parent: THREE.Group, material: THREE.Material, points: Point[], radius: number) {
-  const curve = new THREE.CatmullRomCurve3(points.map(vector))
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, radius, 7, false), material)
-  parent.add(mesh)
-  return mesh
+// Limbs point down their own -Y and the figure faces +Z. The left side is index 1.
+export type Rig = {
+  hips: THREE.Group, upper: THREE.Group, head: THREE.Group
+  arms: { shoulder: THREE.Group, elbow: THREE.Group, hand: THREE.Group }[]
+  legs: { thigh: THREE.Group, knee: THREE.Group, ankle: THREE.Group }[]
 }
 
-export function makeAvatar() {
+export function makeAvatar(ready: () => void) {
   const root = new THREE.Group()
-  const skin = pigment('#b9693d')
-  const cotton = pigment('#24243c')
   const knit = pigment('#181829')
-  const denim = pigment('#302a2b')
-  const denimSeam = pigment('#403738')
   const scarlet = pigment('#e52521')
-  const gold = pigment('#ffb416')
   const sole = pigment('#c7a784')
-  const laces = pigment('#fff4dc')
-  const sneaker = pigment('#ffe5bd')
   const screen = new THREE.MeshStandardMaterial({ color: '#437a73', emissive: '#43b8a4', emissiveIntensity: .48 })
 
-  const hips = joint(root, [0, .765, 0])
+  // Joint positions match the skeleton in public/mini-me.glb, with straight limbs.
+  const hips = joint(root, [0, .875, 0])
   const upper = joint(hips, [0, 0, 0])
-  part(hips, denim, [0, .021, 0], [.208, .142, .144])
-  part(upper, cotton, [0, .252, 0], [.389, .47, .301], box)
-  part(upper, knit, [0, .029, 0], [.365, .061, .287], box)
-  part(upper, knit, [0, .479, 0], [.118, .023, .105])
-  part(upper, skin, [0, .516, .008], [.078, .102, .081])
-
-  const head = joint(upper, [0, .56, .012])
-  // The eyes and brows stay loose from the rest of the head, so that they can move.
-  const model = makeMiniHead(true)
-  const eyes = model.children.filter(({ name }) => name === 'eye')
-  const brows = model.children.filter(({ name }) => name === 'brow')
-  model.remove(...eyes, ...brows)
-  const skull = batch(model)
-  skull.scale.setScalar(.51)
-  head.add(skull)
-  const lids = eyes.map(eye => {
-    const { x, y, z } = eye.position
-    eye.position.set(0, 0, 0)
-    const lid = batch(new THREE.Group().add(eye))
-    lid.position.set(x, y, z)
-    return lid
-  })
-  skull.add(...lids, ...brows)
-
-  /** `shut` closes the eyes from 0 to 1. `brow` runs from worried (-1) to raised (1). */
-  function face(shut: number, brow: number) {
-    for (const lid of lids) lid.scale.y = 1 - .93 * shut
-    brows.forEach((mesh, index) => {
-      mesh.position.y = .028 * brow - .022 * shut
-      mesh.rotation.z = (index ? 1 : -1) * .07 * Math.min(0, brow)
-    })
-  }
-
+  const head = joint(upper, [0, .577, .024])
   const arms = [-1, 1].map(side => {
-    const shoulder = joint(upper, [side * .202, .405, .002])
-    const elbow = joint(shoulder, [0, -.236, .004])
-    part(shoulder, cotton, [0, -.088, 0], [.159, .308, .18], box)
-    part(elbow, cotton, [0, -.078, 0], [.149, .245, .166], box)
-    part(elbow, knit, [0, -.203, 0], [.143, .047, .149], box)
-    for (const [i, stripe] of [scarlet, gold].entries()) {
-      const z = (i - .5) * .043
-      seam(shoulder, stripe, [[side*.034,.057,z],[side*.077,.016,z],[side*.077,-.22,z]], .016)
-      seam(elbow, stripe, [[side*.071,.014,z],[side*.071,-.09,z],[side*.068,-.18,z]], .016)
-    }
-    const hand = joint(elbow, [0, -.228, .007])
-    part(hand, skin, [0, -.037, 0], [.057, .071, .047])
-    part(hand, skin, [-side * .037, -.013, .025], [.029, .045, .025]).rotation.z = side * .35
+    const shoulder = joint(upper, [side * .188, .43, -.03])
+    const elbow = joint(shoulder, [0, -.244, 0])
+    const hand = joint(elbow, [0, -.2415, 0])
     return { shoulder, elbow, hand }
   })
 
-  const instrument = joint(arms[1].hand, [0, -.049, .046])
+  const instrument = joint(arms[1].hand, [0, -.075, .05])
   part(instrument, knit, [0, 0, 0], [.106, .148, .032], box)
   part(instrument, screen, [0, .023, .018], [.081, .067, .005], box)
   part(instrument, sole, [0, -.037, .018], [.036, .013, .005], box)
 
-  const thighLength = .34
-  const shinLength = .32
-  const ankleHeight = .105
+  const thighLength = .37
+  const shinLength = .3737
+  const ankleHeight = .095
   const legs = [-1, 1].map(side => {
-    const thigh = joint(hips, [side * .106, 0, 0])
-    part(thigh, denim, [0, -.153, 0], [.207, .414, .241], box)
+    const thigh = joint(hips, [side * .092, -.04, 0])
     const knee = joint(thigh, [0, -thighLength, 0])
-    part(knee, denim, [0, -.139, 0], [.19, .387, .212], box)
-    part(knee, denimSeam, [0, -.288, 0], [.091, .038, .097])
-    seam(thigh, denimSeam, [[side * .101, -.036, .033], [side * .107, -.128, .026], [side * .092, -.235, .02]], .005)
     const ankle = joint(knee, [0, -shinLength, 0])
-    part(ankle, sneaker, [0, -.026, .067], [.103, .082, .18])
-    part(ankle, sneaker, [0, .008, -.008], [.184, .132, .18], box)
-    part(ankle, sneaker, [0, -.074, .073], [.207, .043, .347], box)
-    part(ankle, sole, [0, -.097, .073], [.208, .016, .349], box)
-    part(ankle, sole, [side * .092, -.019, .068], [.017, .047, .093], box).rotation.x = -.23
-    for (let row = 0; row < 3; row++) {
-      part(ankle, laces, [0, .06 - row * .006, .078 + row * .032], [.102, .012, .016], box).rotation.y = (row - 1) * .13
-    }
     return { thigh, knee, ankle }
   })
+  const rig: Rig = { hips, upper, head, arms, legs }
 
   function pose(time: number, seat: number, air: number, crouch: number, stride: number, walking: number,
     reach: number, inspect: number, workshop: number, glance: number) {
@@ -149,7 +87,7 @@ export function makeAvatar() {
       ankle.rotation.y = (index === 0 ? -.12 : .24) * workshop
       ankle.rotation.x = -thigh.rotation.x - knee.rotation.x + .28 * lift + .18 * air + .13 * seat
       standingHeight = Math.max(standingHeight,
-        thighLength * Math.cos(thighAngle) + shinLength * Math.cos(thighAngle + kneeAngle) + ankleHeight)
+        thighLength * Math.cos(thighAngle) + shinLength * Math.cos(thighAngle + kneeAngle) + ankleHeight + .04)
     })
 
     hips.position.y = lerp(standingHeight, .119, seat)
@@ -206,5 +144,6 @@ export function makeAvatar() {
     head.rotation.x = .02
   }
 
-  return { root, pose, play, face, rig: { hips, upper, head, arms, legs, bat } }
+  const model = wearModel(root, rig, ready)
+  return { root, pose, play, model, rig: { ...rig, bat } }
 }

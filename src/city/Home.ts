@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {gait} from './Model'
 
 // Studio floor in city coordinates. See Loft.ts for the furniture.
 const floor=new T.Vector3(4.7,13.77,-28.7)
@@ -64,7 +65,7 @@ export function makeHome(scene:T.Scene,button:HTMLButtonElement,score:Element){
     else{
       const move=Math.min(distance,dt*2.4)
       if(distance>.001){at.x+=dx/distance*move;at.z+=dz/distance*move}
-      stride+=move*3.1
+      stride+=move*gait
       const goal=distance>.12?Math.atan2(dx,dz):face
       heading+=Math.atan2(Math.sin(goal-heading),Math.cos(goal-heading))*Math.min(1,dt*9)
       walking+=(Number(distance>.05)-walking)*Math.min(1,dt*10)
