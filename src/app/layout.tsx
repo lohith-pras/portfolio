@@ -1,17 +1,11 @@
 import type { Metadata } from 'next'
 import { Space_Grotesk, Geist_Mono } from 'next/font/google'
-import localFont from 'next/font/local'
 import './globals.css'
 import { BASE } from '@/site'
 
-// Space Grotesk for headings, Satoshi (Fontshare, self-hosted from src/fonts) for body, Geist Mono for labels.
+// Space Grotesk for headings, Geist Mono for labels; body text uses the system font.
 const display = Space_Grotesk({ weight: ['500'], subsets: ['latin'], variable: '--font-display', display: 'swap' })
 const mono = Geist_Mono({ weight: ['400'], subsets: ['latin'], variable: '--font-mono', display: 'swap' })
-const sans = localFont({
-  // ponytail: the page only sets Satoshi at 300; add 400/500 from Fontshare if a heavier weight comes back
-  src: '../fonts/Satoshi-300.woff2', weight: '300',
-  variable: '--font-sans', display: 'swap',
-})
 
 const title = 'Lohith Tarikere Prasanna'
 const description =
@@ -45,7 +39,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         {children}
