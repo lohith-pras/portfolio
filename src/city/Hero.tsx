@@ -153,6 +153,7 @@ export default function Hero(){
   <footer className="showcase-contact" id="contact">
     <h2>Get in touch</h2>
     <a href={'mailto:'+email}>{email} ↗</a>
+    <a href="https://www.linkedin.com/in/loh-pras">LinkedIn ↗</a>
     <a href={github}>GitHub ↗</a>
     <a href="#top">Top ↑</a>
   </footer></>
