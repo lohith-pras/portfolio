@@ -7,8 +7,8 @@ export function vehicle() {
   const glass = new T.MeshStandardMaterial({ color: '#202a36', metalness: .38, roughness: .18, side: T.DoubleSide })
   const dark = new T.MeshStandardMaterial({ color: '#171a20', metalness: .25, roughness: .55 })
   const rim = new T.MeshStandardMaterial({ color: '#a8abb1', metalness: .8, roughness: .27 })
-  const white = new T.MeshBasicMaterial({ color: '#fff7e7' })
-  const red = new T.MeshBasicMaterial({ color: '#db3438' })
+  const white = new T.MeshBasicMaterial({ color: new T.Color('#fff1d6').multiplyScalar(5) })
+  const red = new T.MeshBasicMaterial({ color: new T.Color('#ff2a24').multiplyScalar(4) })
   function mesh(geometry: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0) {
     const m = new T.Mesh(geometry, material); m.position.set(x, y, z); car.add(m); return m
   }

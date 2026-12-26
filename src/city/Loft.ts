@@ -1,12 +1,13 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { batch } from './Streets'
 
 /** Open-front rooftop studio. The monitor is drawn locally and needs no assets. */
 export function makeLoft(scene: T.Scene): (time: number, project: number, value: number, word: string) => void {
   const studio = new T.Group()
-  const walnut = new T.MeshStandardMaterial({ color: 0x634333, roughness: .76 })
+  const walnut = new T.MeshStandardMaterial({ color: 0x4c3529, roughness: .55 })
   const dark = new T.MeshStandardMaterial({ color: 0x25272a, roughness: .65 })
-  const wall = new T.MeshStandardMaterial({ color: 0xc7b6a1, roughness: .95 })
+  const wall = new T.MeshStandardMaterial({ color: 0x4a4a54, roughness: .9 })
   const brass = new T.MeshStandardMaterial({ color: 0xb59560, metalness: .65, roughness: .35 })
   const green = new T.MeshStandardMaterial({ color: 0x536c50, roughness: .9 })
   // The dictionaries on the shelf wear the German flag.
@@ -15,7 +16,7 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   const gold = new T.MeshStandardMaterial({ color: 0xe2a92f, roughness: .8 })
   const staticParts = new T.Group()
   function box(x: number, y: number, z: number, w: number, h: number, d: number, material: T.Material) {
-    const o = new T.Mesh(new T.BoxGeometry(w, h, d), material); o.position.set(x, y, z); staticParts.add(o); return o
+    const o = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(.018, w * .3, h * .3, d * .3)), material); o.position.set(x, y, z); staticParts.add(o); return o
   }
   box(0, .08, 0, 6.8, .16, 6.9, walnut)
   box(0, 1.85, -3.35, 6.8, 3.7, .16, wall)
@@ -44,8 +45,8 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   // Small, recognisable things on the desk keep the display at human scale.
   const charcoal = new T.MeshStandardMaterial({color:0x14151a})
   const bone = new T.MeshStandardMaterial({color:0xddcfbb})
-  const lamp = new T.MeshBasicMaterial({color:0xffdb99})
-  const keyLight = new T.MeshBasicMaterial({color:0xb29be0})
+  const lamp = new T.MeshBasicMaterial({color:new T.Color(0xffc680).multiplyScalar(2.2)})
+  const keyLight = new T.MeshBasicMaterial({color:new T.Color(0xff8a48).multiplyScalar(2)})
   const red = new T.MeshStandardMaterial({color:0xb83d2c})
   const cylinder = new T.CylinderGeometry(1,1,1,20)
   function drum(x:number,y:number,z:number,r:number,h:number,m:T.Material){
@@ -93,7 +94,7 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   // The desktop PC for Vigil and stumps for cricket.
   box(1.35,.62,-1.75,.44,.9,.95,charcoal)
   box(1.35,.62,-1.265,.36,.8,.02,new T.MeshStandardMaterial({color:0x1d2a30}))
-  const fan=new T.MeshBasicMaterial({color:0x8eb6a0})
+  const fan=new T.MeshBasicMaterial({color:new T.Color(0x3f9bff).multiplyScalar(2.6)})
   for(const y of [.4,.82]){
     const ring=new T.Mesh(new T.TorusGeometry(.13,.017,8,24),fan)
     ring.position.set(1.35,y,-1.245);staticParts.add(ring)
@@ -117,45 +118,135 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   banner(2.42,'#b3131f','#f4c430','RCB','18')
   banner(2.92,'#14213f','#f4c430','MAX','V')
   studio.add(batch(staticParts))
-  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 560
+  // Light behind the screen, so the wall catches it.
+  const halo = new T.MeshBasicMaterial({ color: new T.Color(0xff8a48).multiplyScalar(2.6) })
+  for (const y of [1.115, 3.585]) { const edge = new T.Mesh(new T.BoxGeometry(4.2, .016, .02), halo); edge.position.set(0, y, -3.2); studio.add(edge) }
+  const canvas = document.createElement('canvas'); canvas.width = 1536; canvas.height = 840
   const ctx = canvas.getContext('2d')!
-  const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace
-  const screen = new T.Mesh(new T.PlaneGeometry(4.12, 2.24), new T.MeshBasicMaterial({ map: texture }))
+  ctx.scale(1.5, 1.5)
+  const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace; texture.anisotropy = 8
+  const screen = new T.Mesh(new T.PlaneGeometry(4.12, 2.24), new T.MeshBasicMaterial({ map: texture, color: new T.Color(1.55, 1.55, 1.55) }))
   screen.position.set(0, 2.35, -3.085); studio.add(screen)
   studio.position.set(4.7, 13.6, -28.7); scene.add(studio)
-  const round = (x: number, y: number, w: number, h: number, r: number) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill() }
-  const label = (text: string, x: number, y: number, size: number, color = '#eee8df') => { ctx.fillStyle = color; ctx.font = `600 ${size}px system-ui, sans-serif`; ctx.fillText(text, x, y) }
-  let last=''
-  return (time, project, value, word) => {
-    const key=project+'-'+value+'-'+word
-    if(project!==3&&key===last)return
-    last=key
-    ctx.fillStyle = '#171a1d'; ctx.fillRect(0, 0, 1024, 560)
-    if (project === 0) {
-      label('PIT WALL', 45, 65, 38, '#d8d2c9')
-      const track = () => { ctx.beginPath(); ctx.moveTo(250, 150); ctx.bezierCurveTo(420, 80, 720, 100, 794, 188); ctx.bezierCurveTo(870, 290, 720, 315, 748, 390); ctx.bezierCurveTo(770, 480, 470, 469, 410, 405); ctx.bezierCurveTo(350, 340, 190, 405, 180, 300); ctx.bezierCurveTo(170, 225, 190, 180, 250, 150); ctx.closePath() }
-      track(); ctx.lineWidth = 55; ctx.strokeStyle = '#555b5b'; ctx.stroke(); track(); ctx.lineWidth = 3; ctx.strokeStyle = '#a8a89d'; ctx.setLineDash([9, 12]); ctx.stroke(); ctx.setLineDash([])
-      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#202226' : '#eee9db'; ctx.fillRect(320 + i * 8, 112, 8, 12); ctx.fillStyle = i % 2 ? '#eee9db' : '#202226'; ctx.fillRect(320 + i * 8, 124, 8, 12) }
-      // Two animated open-wheel cars follow the circuit's Bezier path.
-      const curves = [ [[250,150],[420,80],[720,100],[794,188]], [[794,188],[870,290],[720,315],[748,390]], [[748,390],[770,480],[470,469],[410,405]], [[410,405],[350,340],[190,405],[180,300]], [[180,300],[170,225],[190,180],[250,150]] ]
-      for (let c = 0; c < 2; c++) { const t = ((value / 10 + c * .23) % 1 + 1) % 1 * curves.length, k = Math.floor(t), u = t - k, p = curves[k], q = 1-u; const coord = (axis: number) => q*q*q*p[0][axis]+3*q*q*u*p[1][axis]+3*q*u*u*p[2][axis]+u*u*u*p[3][axis]; const dx = 3*q*q*(p[1][0]-p[0][0])+6*q*u*(p[2][0]-p[1][0])+3*u*u*(p[3][0]-p[2][0]), dy = 3*q*q*(p[1][1]-p[0][1])+6*q*u*(p[2][1]-p[1][1])+3*u*u*(p[3][1]-p[2][1]); ctx.save(); ctx.translate(coord(0),coord(1)); ctx.rotate(Math.atan2(dy,dx)); ctx.scale(1.6,1.6); ctx.fillStyle = '#111'; ctx.fillRect(-12,-10,6,20); ctx.fillRect(7,-10,6,20); ctx.fillStyle = c ? '#ecece5' : '#d74a43'; round(-17,-5,34,10,4); ctx.restore() }
-      label(`${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`, 828, 65, 40)
-    } else if (project === 3) {
-      label('VIGIL', 50, 72, 42)
-      for (let i = 0; i < 3; i++) { const v = Math.max(0, Math.min(1, i===1?.94:value * (.85 + i * .06) + .04 * Math.sin(time * 2 + i))); const x = 75 + i * 305; ctx.fillStyle = '#282e2d'; round(x, 150, 255, 300, 16); label(['CPU','BATTERY','NETWORK'][i], x+24, 202, 31, '#9faea5'); label(`${Math.round(v*100)}%`, x+24, 297, 64); ctx.fillStyle = '#3d4944'; round(x+24, 360, 207, 12, 6); ctx.fillStyle = '#8eb6a0'; round(x+24, 360, 207*v, 12, 6) }
-    } else if (project === 2) {
-      label('SPRACHBOOT', 50, 72, 38, '#e5ded1')
-      ctx.fillStyle = '#eee4d2'; round(190, 125, 644, 335, 22); ctx.textAlign='center'; label(word, 512, 313, 72, '#302c29'); ctx.textAlign='left'
-    } else if (project === 1) {
-      // The scoreboard. `value` is runs, `word` the balls and the last call.
-      const [balls, call] = word.split('|')
-      ctx.fillStyle = '#5c1118'; ctx.fillRect(0, 0, 1024, 96)
-      label('ONE MORE OVER', 45, 64, 38, '#f4c430')
-      ctx.fillStyle = '#23272a'; round(45, 135, 440, 380, 18); round(520, 135, 459, 380, 18)
-      label('RUNS', 85, 200, 32, '#aaa9a0'); label(String(value), 85, 410, 190)
-      label('BALLS', 560, 200, 32, '#aaa9a0'); label(balls, 560, 285, 76)
-      label(call, 560, 440, 76, '#f4c430')
+  const orange = '#ff8a4c', blue = '#5aa9ff', soft = '#8d97a5', cream = '#f1ece4'
+  const family = getComputedStyle(document.body).getPropertyValue('--font-mono') + ',monospace'
+  const label = (text: string, x: number, y: number, size: number, color = cream, align: CanvasTextAlign = 'left', mono = false) => {
+    ctx.fillStyle = color; ctx.textAlign = align; ctx.font = `${mono ? 500 : 600} ${size}px ${mono ? family : 'system-ui, sans-serif'}`; ctx.fillText(text, x, y)
+  }
+  const stroke = (color: string, width: number) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke() }
+  // The circuit as points along its line. A car slows where the line bends.
+  const curves = [[[250,150],[420,80],[720,100],[794,188]], [[794,188],[870,290],[720,315],[748,390]], [[748,390],[770,480],[470,469],[410,405]], [[410,405],[350,340],[190,405],[180,300]], [[180,300],[170,225],[190,180],[250,150]]]
+  const track = curves.flatMap(p => Array.from({ length: 72 }, (_, i) => {
+    const u = i / 72, q = 1 - u, at = (axis: number) => q*q*q*p[0][axis] + 3*q*q*u*p[1][axis] + 3*q*u*u*p[2][axis] + u*u*u*p[3][axis]
+    return [(at(0) - 160) * .92 + 45, at(1) + 12]
+  }))
+  const count = track.length, spot = (i: number) => track[((Math.floor(i) % count) + count) % count]
+  const bend = track.map((_, i) => {
+    const [a, b, c] = [spot(i - 5), spot(i), spot(i + 5)]
+    const turn = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])
+    return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))
+  })
+  const pace = bend.map((_, i) => { let sum = 0; for (let k = -14; k <= 14; k++) sum += bend[(i + k + count) % count]; return Math.max(.12, 1 - sum / 29 * 5.2) })
+  const heat = (v: number) => `rgb(${Math.round(70 + 185 * v)},${Math.round(120 + 30 * Math.sin(v * 3.1))},${Math.round(255 - 190 * v)})`
+  // The car's place on the line at any moment of the lap, from its pace.
+  const clock = [0]; for (let i = 0; i < count; i++) clock.push(clock[i] + 1 / (.35 + pace[i]))
+  const place = (lap: number) => { const goal = ((lap % 1) + 1) % 1 * clock[count]; let low = 0, high = count; while (high - low > 1) { const mid = (low + high) >> 1; if (clock[mid] <= goal) low = mid; else high = mid } return low + (goal - clock[low]) / (clock[high] - clock[low]) }
+  function grid() {
+    ctx.fillStyle = '#06080c'; ctx.fillRect(0, 0, 1024, 560)
+    ctx.fillStyle = '#ffffff12'; for (let x = 32; x < 1024; x += 32) for (let y = 24; y < 560; y += 32) ctx.fillRect(x, y, 1.6, 1.6)
+  }
+  function pitWall(value: number) {
+    label('PIT WALL', 45, 58, 24, soft, 'left', true)
+    label(`${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`, 979, 64, 44, cream, 'right', true)
+    ctx.beginPath(); track.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.lineJoin = 'round'
+    stroke('#121722', 40); stroke('#0a0d14', 34)
+    for (let i = 0; i < count; i += 3) { ctx.beginPath(); ctx.moveTo(...spot(i) as [number, number]); ctx.lineTo(...spot(i + 3.5) as [number, number]); ctx.globalAlpha = .6; stroke(heat(pace[i]), 3); ctx.globalAlpha = 1 }
+    const lead = place(value / 10 + .23)
+    for (let car = 0; car < 2; car++) {
+      const at = car ? place(value / 10) : lead, color = car ? cream : orange
+      for (let k = 34; k > 0; k--) { ctx.globalAlpha = (1 - k / 34) ** 2 * .9; ctx.beginPath(); ctx.moveTo(...spot(at - k) as [number, number]); ctx.lineTo(...spot(at - k + 1.4) as [number, number]); stroke(color, 9) }
+      ctx.globalAlpha = 1
+      const [x, y] = spot(at), [nx, ny] = spot(at + 1), f = at - Math.floor(at)
+      ctx.shadowColor = color; ctx.shadowBlur = 26; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + (nx - x) * f, y + (ny - y) * f, 9, 0, 7); ctx.fill(); ctx.shadowBlur = 0
     }
+    // Pace of the lead car around the lap.
+    label('PACE', 742, 268, 18, soft, 'left', true)
+    const px = (i: number) => 742 + i / count * 237, py = (v: number) => 420 - v * 120
+    ctx.beginPath(); pace.forEach((v, i) => i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))); stroke('#33405a', 3)
+    ctx.save(); ctx.beginPath(); ctx.rect(742, 270, lead / count * 237, 170); ctx.clip()
+    ctx.beginPath(); pace.forEach((v, i) => i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))); stroke(orange, 4); ctx.restore()
+    ctx.fillStyle = cream; ctx.fillRect(px(lead) - 1, 290, 2, 140)
+  }
+  function vigil(time: number, value: number) {
+    label('VIGIL', 45, 58, 24, soft, 'left', true)
+    const level = (i: number, at: number) => Math.max(0, Math.min(1, i === 1 ? .94 : value * (.85 + i * .06) + .04 * Math.sin(at * 2 + i) + .02 * Math.sin(at * 5.3 + i * 4)))
+    for (let i = 0; i < 3; i++) {
+      const v = level(i, time), x = 192 + i * 320, y = 235, from = Math.PI * .75, sweep = Math.PI * 1.5
+      const color = i !== 1 && v > .8 ? orange : i === 1 ? '#6fe08d' : blue
+      for (let k = 0; k <= 48; k++) {
+        const a = from + sweep * k / 48, on = k / 48 <= v
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 94, y + Math.sin(a) * 94); ctx.lineTo(x + Math.cos(a) * 118, y + Math.sin(a) * 118); stroke(on ? color : '#1c2431', 5)
+      }
+      label(`${Math.round(v * 100)}%`, x, y + 18, 54, cream, 'center'); label(['CPU', 'BATTERY', 'NETWORK'][i], x, y + 112, 18, soft, 'center', true)
+      ctx.beginPath(); for (let k = 0; k <= 60; k++) { const yy = 500 - 90 * level(i, time - (60 - k) * .12); if (k) ctx.lineTo(x - 118 + k * 3.93, yy); else ctx.moveTo(x - 118, yy) }
+      stroke(color, 3); ctx.lineTo(x + 118, 512); ctx.lineTo(x - 118, 512); ctx.closePath(); ctx.globalAlpha = .12; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1
+    }
+  }
+  function card(word: string, squeeze: number) {
+    label('SPRACHBOOT', 45, 58, 24, soft, 'left', true)
+    ctx.save(); ctx.translate(512, 300); ctx.scale(Math.max(.02, squeeze), 1)
+    ctx.beginPath(); ctx.roundRect(-330, -165, 660, 330, 26); ctx.fillStyle = '#0e131c'; ctx.fill(); stroke('#3a4a66', 2.5)
+    const [article, noun] = word.split(' '), german = article !== 'the'
+    // German nouns wear the colour of their article.
+    const tint = !german ? soft : article === 'der' ? blue : '#6fe08d'
+    ctx.font = '600 76px system-ui, sans-serif'
+    const gap = 20, a = ctx.measureText(article).width, all = a + gap + ctx.measureText(noun).width
+    label(article, -all / 2, 26, 76, tint); label(noun, -all / 2 + a + gap, 26, 76)
+    ctx.fillStyle = tint; ctx.fillRect(-all / 2, 60, all, 3)
+    label(german ? 'DE' : 'EN', 296, 132, 20, soft, 'right', true); ctx.restore()
+  }
+  function board(value: number, word: string) {
+    const [balls, call] = word.split('|')
+    label('ONE MORE OVER', 45, 58, 24, soft, 'left', true)
+    label(String(value), 45, 330, 250); label('RUNS', 52, 390, 20, soft, 'left', true)
+    label(balls, 330, 330, 84, soft); label('BALLS', 334, 390, 20, soft, 'left', true)
+    label(call, 45, 500, 64, '#f4c430')
+    // The ground from above. A four reaches the rope, a six clears it.
+    const x = 770, y = 296, far = call === 'SIX!' ? 1.16 : call === 'FOUR!' ? 1 : call === 'ONE' ? .5 : 0
+    ctx.beginPath(); ctx.ellipse(x, y, 205, 190, 0, 0, 7); stroke('#3a4a66', 3)
+    ctx.beginPath(); ctx.ellipse(x, y, 100, 92, 0, 0, 7); ctx.setLineDash([6, 9]); stroke('#263145', 2); ctx.setLineDash([])
+    ctx.fillStyle = '#2a3446'; ctx.fillRect(x - 7, y - 36, 14, 72)
+    if (far) {
+      const tx = x + 205 * far * .82, ty = y - 190 * far * .57
+      ctx.shadowColor = '#f4c430'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.moveTo(x, y + 28); ctx.quadraticCurveTo((x + tx) / 2 - 24, (y + ty) / 2 - 60, tx, ty); stroke('#f4c430', 5)
+      ctx.beginPath(); ctx.arc(tx, ty, 9, 0, 7); ctx.fillStyle = '#f4c430'; ctx.fill(); ctx.shadowBlur = 0
+    }
+  }
+  const warm = strip.color.clone(), party = new T.Color(0xffd23c)
+  let last = '', shown = '', turned = -1, cheered = -9, called = ''
+  return (time, project, value, word) => {
+    // The room celebrates a six, once.
+    const call = project === 1 ? word : ''
+    if (call !== called) { if (call.endsWith('SIX!') && time) cheered = time; called = call }
+    const since = time - cheered, cheer = time && since < 1.6 ? Math.exp(-since * 2.4) * (.55 + .45 * Math.cos(since * 17)) : 0
+    strip.intensity = 4.4 + 26 * cheer; strip.color.copy(warm).lerp(party, Math.min(1, cheer * 2))
+    let squeeze = 1, face = word
+    if (project === 2) {
+      if (!shown || !time) shown = word
+      if (word !== shown && turned < 0) turned = time
+      if (turned >= 0) {
+        const k = (time - turned) / .28
+        if (k >= 1) { shown = word; turned = -1 } else { squeeze = Math.abs(Math.cos(k * Math.PI)); face = k < .5 ? shown : word }
+      }
+    } else { shown = ''; turned = -1 }
+    const key = project + '-' + value + '-' + face + '-' + squeeze
+    if (project !== 3 && key === last) return
+    last = key
+    grid()
+    if (project === 0) pitWall(value)
+    else if (project === 1) board(value, word)
+    else if (project === 2) card(face, squeeze)
+    else vigil(time, value)
     texture.needsUpdate = true
   }
 }

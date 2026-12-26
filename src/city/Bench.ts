@@ -2,6 +2,9 @@ import * as T from 'three'
 import {batch} from './Streets'
 import {cap,onBike,lockSpot} from './Kix'
 import {build} from './story'
+import {flowing} from './look'
+import {makePrint} from './Print'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 // The lock as it was wired up before it went onto the scooter. Scrolling adds one group of parts at a time.
 // The low-voltage (LV) side powers the small parts. The relay and the solid-state relay (SSR) then let the
@@ -17,7 +20,7 @@ export function makeBench(scene:T.Scene){
   const bench=new T.Group()
   bench.position.copy(benchAt)
   scene.add(bench)
-  const unit=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,24)
+  const unit=new RoundedBoxGeometry(1,1,1,2,.07),round=new T.CylinderGeometry(1,1,1,24)
   const solid=(color:number,metalness=.1)=>new T.MeshStandardMaterial({color,metalness,roughness:.55})
   const glow=(color=0x465061)=>new T.MeshBasicMaterial({color})
   const mat=solid(0x24424d),board=solid(0xeee9df),black=solid(0x17171b),pcb=solid(0x1c2230),metal=solid(0xb9bac0,.7)
@@ -43,9 +46,9 @@ export function makeBench(scene:T.Scene){
   const relayLight=glow(),ssrLight=glow()
   type Wire={mesh:T.Mesh,ends:T.Mesh[],step:number,curve:T.Curve<T.Vector3>}
   const wires:Wire[]=[]
-  function wire(step:number,m:T.Material,...points:number[][]){
+  function wire(step:number,m:T.MeshBasicMaterial,...points:number[][]){
     const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)))
-    const mesh=new T.Mesh(new T.TubeGeometry(curve,28,.013,6),m)
+    const mesh=new T.Mesh(new T.TubeGeometry(curve,28,.013,6),flowing(m.color,{speed:.9,glow:6}))
     // The black housings on the ends of a jumper wire.
     const ends=[points[0],points[points.length-1]].map(([x,y,z])=>{
       const plug=new T.Mesh(unit,black)
@@ -223,7 +226,7 @@ export function makeBench(scene:T.Scene){
   const flow=[wire(4,feed,[1.12,.3,-.24],[1.04,.38,-.3],[.94,.32,-.3],[.8,.2,-.27]),wires[wires.length-2].curve,
     wire(4,output,[.82,.23,.43],[.94,.34,.5],[1.08,.3,.5],[1.24,.33,.42])]
   // Sparks of current that run from the battery to the motor.
-  const spark=glow(0xfff0cf),sparks=flow.flatMap(curve=>[0,.5].map(offset=>{
+  const spark=new T.MeshBasicMaterial({color:new T.Color(0xffe0a8).multiplyScalar(6)}),sparks=flow.flatMap(curve=>[0,.5].map(offset=>{
     const mesh=new T.Mesh(new T.SphereGeometry(.024,10,8),spark)
     bench.add(mesh)
     return {mesh,curve,offset}
@@ -239,9 +242,9 @@ export function makeBench(scene:T.Scene){
   }
   const pulse=flat(new T.RingGeometry(.9,1,48),0xffc9a3,.7)
   const fill=flat(new T.RingGeometry(.2,.245,64),0x63e27f,1)
-  const lamp=new T.PointLight(0xffe2ba,0,6)
-  lamp.position.set(-9.6,3.9,12.7)
-  scene.add(lamp)
+  const reading=makePrint(.62)
+  reading.mesh.position.set(-1.36,.68,.27)
+  bench.add(reading.mesh)
 
   // The finished unit: a sealed box with one light.
   const parcel=new T.Group()
@@ -254,7 +257,8 @@ export function makeBench(scene:T.Scene){
   const lid=cap()
   scene.add(lid.mesh)
 
-  const idle=new T.Color(0x465061),live=new T.Color(0xff9a55),green=new T.Color(0x63e27f),stop=new T.Color(0xff4438)
+  const idle=new T.Color(0x465061),bright=(color:number,by:number)=>new T.Color(color).multiplyScalar(by)
+  const live=bright(0xff8a3c,1.7),green=bright(0x4fe070,2),stop=bright(0xff3a2c,2.6)
   // The oscilloscope shows the UART talk with the sensor, and the signal that closes the relay.
   let drawn=-1
   function scan(time:number,powered:boolean,talking:number,open:boolean){
@@ -318,7 +322,6 @@ export function makeBench(scene:T.Scene){
       const powered=progress>=build[2].at+.03
       const goal=stands[step],before=walk
       walk=time?walk+clamp(goal-walk,-1.9*wait,1.9*wait):goal
-      lamp.intensity=16*light
       groups.forEach((part,i)=>{
         const k=smoothstep(progress,build[i].at,build[i].at+.055)
         const packing=i<4?pack:0
@@ -364,6 +367,7 @@ export function makeBench(scene:T.Scene){
       pulse.material.opacity=.9*(1-beat)
       fill.visible=charge>0
       fill.geometry.setDrawRange(0,Math.round(64*charge)*6)
+      reading.update(time,groups[1].visible&&!pack?light*smoothstep(progress,build[2].at,build[2].at+.05):0,open?1:charge,open?green:live)
       if(light>0)scan(time,powered,charge*Number(!open),closed)
       parcel.visible=pack>.35&&!arrived
       return {

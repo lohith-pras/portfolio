@@ -26,11 +26,11 @@ export function roads(){
   const belt=circuit(-30,32,-36.5,23.5,7,true)
   const track=circuit(2.7,26.2,6.5,17.45,5.475)
   const structure=new T.Group()
-  const asphalt=new T.MeshStandardMaterial({color:0x31323a,roughness:.94})
+  const asphalt=new T.MeshStandardMaterial({color:0x1c1d25,roughness:.62})
   const paint=new T.MeshStandardMaterial({color:0xbcb9b1})
   const concrete=new T.MeshStandardMaterial({color:0x555560})
   const steel=new T.MeshStandardMaterial({color:0x898891,metalness:.32})
-  const reflector=new T.MeshBasicMaterial({color:0xfed79f})
+  const reflector=new T.MeshBasicMaterial({color:new T.Color(0xffc27a).multiplyScalar(2)})
   const cube=new T.BoxGeometry()
   function post(p:T.Vector3,width:number,low:number,height:number,mat:T.Material){
     const m=new T.Mesh(cube,mat)
@@ -83,5 +83,5 @@ export function roads(){
       if(p.y>.25)post(p,.74,-p.y,p.y,concrete)
     }
   }
-  return {track,root:batch(structure)}
+  return {belt,root:batch(structure)}
 }

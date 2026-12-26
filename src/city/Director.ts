@@ -13,6 +13,8 @@ import {makeAvatar} from './Avatar'
 import {makeTraffic} from './Traffic'
 import {makeBuildings} from './Buildings'
 import {makeCampus} from './Campus'
+import {makeLook,weather} from './look'
+import {makeKey} from './key'
 import {batch,streets,projectRooms} from './Streets'
 
 // Small luminous details are generated in world space so they stay locked to their fixtures.
@@ -20,7 +22,7 @@ function lights(scene:T.Scene){
   const geometry=new T.PlaneGeometry()
   function glow(x:number,y:number,z:number,r:number,color:number){
     const m=new T.ShaderMaterial({
-      uniforms:{tint:{value:new T.Color(color)},strength:{value:.55}},
+      uniforms:{tint:{value:new T.Color(color)},strength:{value:.8}},
       transparent:true,blending:T.AdditiveBlending,depthWrite:false,
       vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*(modelViewMatrix*vec4(0.,0.,0.,1.)+vec4(position.xy*'+r.toFixed(2)+',0.,0.));}',
       fragmentShader:'uniform vec3 tint;uniform float strength;varying vec2 v;void main(){float d=length(v-.5)*2.;gl_FragColor=vec4(tint,strength*pow(max(0.,1.-d),3.));}'
@@ -31,9 +33,9 @@ function lights(scene:T.Scene){
     return plane
   }
   const headlamp=glow(...onBike(196,349).toArray(),1.7,0xffeab4)
-  for(const [x,z] of [[-23,16],[-17,16],[-7,16],[-5,8],[-9,-2.4],[-18,-2.45],[-24,-2.4],[1,-5],[6,3],[16,3],[22,3],[27,4],[-25.3,19.65],[-14,19],[5,-16],[12,-16],[-18,-16],[9,-24],[21,-24],[-22,-24]])glow(x,2.9,z,2.25,0xffbe7b)
+  for(const [x,z] of [[-23,16],[-17,16],[-7,16],[-5,8],[-9,-2.4],[-18,-2.45],[-24,-2.4],[1,-5],[6,3],[16,3],[22,3],[27,4],[-25.3,19.65],[-14,19],[5,-16],[12,-16],[-18,-16],[9,-24],[21,-24],[-22,-24]])glow(x,2.9,z,2.25,0xffa85c)
   return (unlock:number)=>{
-    headlamp.material.uniforms.strength.value=.025+unlock*.38
+    headlamp.material.uniforms.strength.value=.02+unlock*.16
   }
 }
 const {lerp,smoothstep}=T.MathUtils
@@ -79,35 +81,36 @@ const pace=makePace(total,[
 export function mount(host:HTMLDivElement){
   const stage=host.querySelector('main')!
   const canvas=host.querySelector('canvas')!
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
-  renderer.shadowMap.autoUpdate=false
-  renderer.shadowMap.needsUpdate=true
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,350)
+  const picture=makeLook(renderer,scene)
   const avatar=makeAvatar(),traffic=makeTraffic()
   const {root:buildings,...rooms}=makeBuildings()
   const city=batch(buildings)
   const landscape=batch(streets())
-  const sun=new T.DirectionalLight(0xffecdb,2.25)
+  const sun=new T.DirectionalLight(0xb9ccff,1.15)
   sun.position.set(-28,48,24)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-56,right:56,top:55,bottom:-55,near:1,far:130})
   sun.shadow.mapSize.set(2048,2048)
   sun.shadow.normalBias=.032
+  sun.shadow.autoUpdate=false
+  sun.shadow.needsUpdate=true
   sun.shadow.bias=-.00024
-  const rim=new T.DirectionalLight(0xd2dbff,1.05)
+  const rim=new T.DirectionalLight(0xc2d0ff,.95)
   rim.position.set(12,15,-24)
-  scene.add(sun,rim,new T.HemisphereLight(0xe1e4ff,0xa68871,1.05),city,landscape,traffic.circuit,traffic.root,avatar.root)
+  scene.add(sun,rim,new T.HemisphereLight(0xb8c4ff,0x8a6a55,.42),city,landscape,traffic.circuit,traffic.fleet,traffic.root,avatar.root)
   avatar.root.traverse(o=>o.castShadow=false)
   for(const [x,y,z] of [[-15,4.55,11.5],[-17,2.75,-6],[-17,6.35,-6.6],[11,3.1,-2],[3,2,4]]){
-    const light=new T.PointLight(0xffbc7e,46,10)
+    const light=new T.PointLight(0xffbc7e,30,10)
     light.position.set(x,y,z)
     scene.add(light)
   }
   const route=new T.Mesh(new T.TubeGeometry(routes[0],72,.043,6),new T.MeshBasicMaterial({color:0xff792d}))
   scene.add(route)
-  const illuminate=lights(scene)
+  const illuminate=lights(scene),key=makeKey(scene,renderer)
   const stations=makeStations(scene),lock=makeLock(scene),bench=makeBench(scene),saddle=makeRide(avatar.root,avatar.rig)
   const campusDoor=makeCampus(scene,rooms)
   const shadow=new T.Mesh(new T.PlaneGeometry(2.2,1.3),new T.ShaderMaterial({
@@ -117,6 +120,7 @@ export function mount(host:HTMLDivElement){
   shadow.rotation.x=-Math.PI/2
   scene.add(shadow)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  for(const part of [city,landscape,traffic.circuit])weather(part)
   const link=stage.querySelector<HTMLAnchorElement>('.routes a')!
   const intro=stage.querySelectorAll<HTMLElement>('header,.hello h1,.hello p,.routes a')
   const nav=stage.querySelector<HTMLElement>('.tour-links')!
@@ -214,6 +218,7 @@ export function mount(host:HTMLDivElement){
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio,desk?1.45:1.65,Math.sqrt(2300000/(w*h))))
     renderer.setSize(w,h,false)
+    picture.resize()
     a=perch.getBoundingClientRect();b=link.getBoundingClientRect();slot=atlas.getBoundingClientRect()
     glide.snap();shown=-1;dirty=true
   }
@@ -260,7 +265,6 @@ export function mount(host:HTMLDivElement){
     const ease=(a:number,b:number)=>smoothstep(t,a,b)
     const exit=ease(leave,leave+.104),show=ease(leave+.31,end)
     const homeward=ease(leave+.05,leave+.13)
-    traffic.update(time+4.7,serve.checked)
     if((t>=leave)!==onCampus){
       onCampus=t>=leave
       projects.select(0)
@@ -290,6 +294,7 @@ export function mount(host:HTMLDivElement){
     const riding=hold*(1-ease(.302,.352))
     const staged=t<ride.at?T.MathUtils.smoothstep(progress,.02,.15):0
     const demo=bench.update(time,progress,fit===1,held,staged*(1-hold))
+    traffic.update(time+4.7,serve.checked,Math.max(focus,exterior,hall,staged,show)<.98,reduced.matches)
     canPlay=playing(progress);isRunning=demo.open
     const settled=T.MathUtils.smoothstep(stay,.86,1)*(1-T.MathUtils.smoothstep(depart,0,.16))
     if(away){
@@ -307,15 +312,15 @@ export function mount(host:HTMLDivElement){
     const [bay,probe,track]=shots
     const inside=bay+probe+track
     // Walk up to an establishing view, then push through the open bay to the workbench.
-    const targets=[v(-15,2.2,12).lerp(v(-14.86,1.74,12.3),bay),v(-15,2.8,-6).lerp(v(-15.92,1.83,-6.2),probe),v(12,3,3).lerp(v(9.2,1.5,-6.5),track)]
+    const targets=[v(-15,2.2,12).lerp(v(-14.86,1.74,12.3),bay),v(-15,2.8,-6).lerp(v(-15.92,1.83,-6.2),probe),v(12,3,3).lerp(v(8.95,1.5,-6.5),track)]
     const center=v(1,4,-5).lerp(foot.clone().add(v(0,2,0)),enter*.4)
     center.multiplyScalar(1-focus)
     targets.forEach((p,i)=>center.addScaledVector(p,weights[i]))
     center.lerp(v(9.4,2.95,-3.4),exterior)
-    center.lerp(v(9.1,2.5,-9.4),hall)
+    center.lerp(v(8.95,2.62,-9.4),hall)
     const wide=Math.min(w/96,h/70)
     const detail=Math.min(w/(desk?25:20-8*garage),h/(desk?16:36-14*garage))
-    const close=Math.min(w/(desk?11-.9*track-1.75*probe:6.4+1.7*track-.55*probe),h/(desk?7-probe:11.5))
+    const close=Math.min(w/(desk?11+.7*track-1.75*probe:6.4+1.7*track-.55*probe),h/(desk?7-probe:11.5))
     // Walk home with mini-me, then rise from the front door to the rooftop studio.
     center.lerp(foot.clone().add(v(0,2,0)),homeward)
     center.lerp(v(4.7,15.63,-30.7),show)
@@ -347,7 +352,7 @@ export function mount(host:HTMLDivElement){
     camera.near=lerp(camera.near,101,smoothstep(show,.75,.99))
     const sit=T.MathUtils.smoothstep(mount,0,.3)*(1-ease(.296,.322))
     const touch=T.MathUtils.smoothstep(mount,.42,.68)*(1-ease(.284,.298))
-    const {unlock,rise}=lock(time,ease(.19,.24),ease(.246,.262)*(1-ease(.31,.325)),touch,stand.checked,workings.open&&riding>.5)
+    const {unlock,rise}=lock(time,riding,ease(.246,.262)*(1-ease(.31,.325)),touch,stand.checked,workings.open&&riding>.5)
     // Look down on the bench from the open bay, cutting away the door frame in front of it.
     const over=(from:number,to:number)=>lerp(from,to,staged)
     center.lerp(v(benchAt.x,desk?1.62:1.72,11.25),staged)
@@ -367,7 +372,7 @@ export function mount(host:HTMLDivElement){
     unit=ridden(unit,Math.min(w/(desk?6:lerp(3,4.2,rise)),h/(desk?4.1:lerp(7,8.6,rise))),Math.min(w/(desk?3.9:2.1),h/(desk?2.6:4.6)))
     sx=ridden(sx,w*(desk?.69:.5),w*(desk?.7:.5));sy=ridden(sy,h*(desk?.5:.31),h*(desk?.52:.32))
     unit*=1+.32*near
-    yaw=ridden(yaw,.12,1.12);tilt=ridden(tilt,.16,.86)
+    yaw=ridden(yaw,.12,1.02);tilt=ridden(tilt,.16,.52)
     camera.near=ridden(camera.near,104,104.5)
     camera.position.copy(center).add(v(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(106))
     camera.lookAt(center)
@@ -415,7 +420,8 @@ export function mount(host:HTMLDivElement){
     avatar.play(!!me?.batting,me?.swing??0)
     stations(t)
     lab.update(t,time)
-    campusDoor(t>.62,foot,track>.99)
+    campusDoor(t>.62,foot,track>.99,time,ease(.424,.45),Math.max(1.6,unit*renderer.getPixelRatio()/62))
+    key([staged,riding,probe,hall,track,show])
     traffic.root.visible=t>.62&&foot.z<-1.8&&foot.z>-16
     const state=isOpen(unlock)?'Motor unlocked':'Motor locked'
     if(motor.value!==state)motor.value=state
@@ -437,7 +443,7 @@ export function mount(host:HTMLDivElement){
       updateUI(t,captions,Math.max(framing*(1-staged),show,atBench,staged,riding,...captions),atBench)
       shown=scroll
     }
-    renderer.render(scene,camera)
+    picture.draw(camera,time)
   }
   let worldTime=0,previous=0
   function loop(now:number){
@@ -498,6 +504,7 @@ export function mount(host:HTMLDivElement){
       }
     })
     sun.shadow.dispose()
+    picture.dispose()
     renderer.dispose()
   }
 }
