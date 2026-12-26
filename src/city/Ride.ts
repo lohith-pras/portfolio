@@ -27,8 +27,10 @@ export function reach(first:T.Object3D,second:T.Object3D,end:number,target:T.Vec
   const side=way.clone().addScaledVector(goal,-way.dot(goal)).normalize()
   const angle=Math.acos(T.MathUtils.clamp((a*a+d*d-b*b)/(2*a*d),-1,1))
   const bone=goal.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle))
+  // The elbow turns about the normal of the plane of the arm. The upper arm would flip it in a tight fold.
+  x.crossVectors(side,goal).normalize().multiplyScalar(hinge)
   const rest=goal.multiplyScalar(d).addScaledVector(bone,-a).normalize()
-  y.copy(bone).negate();x.crossVectors(side,bone).normalize().multiplyScalar(hinge);z.crossVectors(x,y)
+  y.copy(bone).negate();z.crossVectors(x,y)
   turn.setFromRotationMatrix(basis.makeBasis(x,y,z))
   first.quaternion.slerp(turn,weight)
   rest.applyQuaternion(turn.invert())
