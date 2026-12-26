@@ -63,7 +63,7 @@ const amber = light('#ffc16b')
 const status = light('#f3e0cb')
 const grille = material('#576774', .25)
 
-function chassis(scene: T.Scene, x: number, second: boolean) {
+function chassis(scene: T.Object3D, x: number, second: boolean) {
   const root = new T.Group()
   root.position.set(x, 7.4, -27)
   scene.add(root)
@@ -254,7 +254,7 @@ function matrix(root: T.Group) {
   }
 }
 
-function inputBench(scene: T.Scene, x: number) {
+function inputBench(scene: T.Object3D, x: number) {
   const bench = new T.Group()
   bench.position.set(x, 5, -25.35)
   scene.add(bench)
@@ -267,7 +267,7 @@ function inputBench(scene: T.Scene, x: number) {
   return bench
 }
 
-function radioInput(scene: T.Scene) {
+function radioInput(scene: T.Object3D) {
   const bench = inputBench(scene, -17)
   for (const side of [-1, 1]) {
     const x = side * 2.5
@@ -311,7 +311,7 @@ function radioInput(scene: T.Scene) {
   }
 }
 
-function visionInput(scene: T.Scene) {
+function visionInput(scene: T.Object3D) {
   const bench = inputBench(scene, -8)
   const lane = material('#252f37')
   const body = material('#a48fc4', .32)
@@ -361,16 +361,25 @@ function visionInput(scene: T.Scene) {
 }
 
 export function makeInstruments(scene: T.Scene) {
-  const scatter = constellation(chassis(scene, -17, false))
-  const sensor = matrix(chassis(scene, -8, true))
-  const send = radioInput(scene)
-  const capture = visionInput(scene)
-  const update = (time: number, noise: number, events: boolean) => {
-    scatter(time, noise)
-    sensor(time, events)
-    send(time, noise)
-    capture(time, events)
+  const radio = new T.Group()
+  const vision = new T.Group()
+  scene.add(radio, vision)
+  const scatter = constellation(chassis(radio, -17, false))
+  const sensor = matrix(chassis(vision, -8, true))
+  const send = radioInput(radio)
+  const capture = visionInput(vision)
+  // lab is how far the camera has arrived, bench which of the two it faces.
+  return (time: number, noise: number, events: boolean, lab: number, bench: number) => {
+    const flying = lab > 0 && lab < 1
+    radio.visible = flying || lab > 0 && bench < 1
+    vision.visible = flying || lab > 0 && bench > 0
+    if (radio.visible) {
+      scatter(time, noise)
+      send(time, noise)
+    }
+    if (vision.visible) {
+      sensor(time, events)
+      capture(time, events)
+    }
   }
-  update(0, 0, false)
-  return update
 }

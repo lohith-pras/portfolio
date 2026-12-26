@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { kix } from "./Kix";
 
 const mat = (color: number, metalness = 0.3) =>
   new THREE.MeshStandardMaterial({ color, metalness, roughness: 0.61 });
@@ -145,58 +146,30 @@ export function makeBuildings() {
   shelf(-5.85, 0.65, -2.55, 2.55);
   shelf(-2.6, 1.6, -3.57, 2.1);
   table(-0.75, 1.25, -2.35, 6.2, 1.05);
-  table(5.35, 1.21, 1.6, 2.6, 1.12);
+  table(5.3, 1.21, 1.6, 3.6, 1.36);
   for (let i = 0; i < 5; i++) box(-3.46 + i * 0.43, 1.39 + i % 3 * 0.065, -2.22, 0.22, 0.16 + i % 3 * 0.13, 0.21, [trim, warm, ivory][i % 3]);
   box(-0.45, 0.52, 1.85, 4.7, 0.24, 2.07, trim);
   box(-0.45, 0.68, 1.85, 4.5, 0.075, 1.87, concrete);
   for (const x of [-2.23, 1.34]) box(x, 0.685, 1.85, 0.13, 0.08, 1.9, dim);
-  const sx = -0.44;
-  const sy = 1.22;
-  const sz = 1.91;
-  for (const x of [sx - 1.1, sx + 1.07]) {
-    mesh(new THREE.TorusGeometry(0.49, 0.116, 10, 28), black, x, sy, sz);
-    mesh(new THREE.TorusGeometry(0.36, 0.055, 8, 20), silver, x, sy, sz);
-    ball(x, sy, sz, 0.145, 0.145, 0.19, silver);
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 0.4;
-      bar([x, sy, sz + 0.105], [x + Math.cos(a) * 0.34, sy + Math.sin(a) * 0.34, sz + 0.105], 0.029, silver);
-    }
-  }
-  ball(sx - 0.74, sy + 0.48, sz, 0.91, 0.53, 0.37, ivory).rotation.z = -0.11;
-  ball(sx - 0.64, sy + 0.98, sz, 0.78, 0.13, 0.32, black).rotation.z = -0.075;
-  ball(sx + 0.29, sy + 0.32, sz, 0.66, 0.13, 0.27, ivory);
-  ball(sx + 0.38, sy + 0.43, sz, 0.5, 0.057, 0.25, black);
-  ball(sx + 0.85, sy + 0.83, sz, 0.27, 0.55, 0.35, ivory).rotation.z = 0.3;
-  ball(sx + 1.08, sy + 0.3, sz, 0.53, 0.16, 0.26, ivory).rotation.z = -0.12;
-  bar([sx + 1.08, sy, sz + 0.16], [sx + 0.68, sy + 1.53, sz + 0.08], 0.068, silver);
-  bar([sx + 0.68, sy + 1.52, sz - 0.34], [sx + 0.68, sy + 1.52, sz + 0.39], 0.064, black);
-  ball(sx + 0.81, sy + 1.44, sz, 0.16, 0.19, 0.22, ivory);
-  ball(sx + 0.94, sy + 1.45, sz + 0.07, 0.073, 0.116, 0.15, black);
-  for (const side of [-1, 1]) {
-    bar([sx + 0.69, sy + 1.51, sz + side * 0.32], [sx + 0.64, sy + 1.85, sz + side * 0.44], 0.025, silver);
-    ball(sx + 0.64, sy + 1.85, sz + side * 0.44, 0.13, 0.07, 0.1, silver);
-  }
-  ball(sx - 1.57, sy + 0.63, sz, 0.095, 0.09, 0.2, dim);
+  root.add(kix());
 
   // The service equipment sits beside the main display platform.
   for (const x of [-6.8, 6.7]) {
     for (let i = 0; i < 15; i++)
       box(x + (x < 0 ? -0.83 : 0.94), 2.51, -3.85 + i * 0.55, 0.075, 4.35, 0.065, trim);
   }
-  box(4.9, 0.83, 0.63, 1.18, 0.98, 0.68, warm);
-  box(4.9, 1.36, 0.63, 1.24, 0.08, 0.74, black);
+  box(3.9, 0.83, -3.1, 1.18, 0.98, 0.68, warm);
+  box(3.9, 1.36, -3.1, 1.24, 0.08, 0.74, black);
   for (let i = 0; i < 5; i++) {
-    box(4.9, 0.47 + i * 0.17, 0.98, 1.12, 0.145, 0.04, trim);
-    box(4.9, 0.50 + i * 0.17, 1.01, 0.72, 0.027, 0.041, silver);
+    box(3.9, 0.47 + i * 0.17, -2.75, 1.12, 0.145, 0.04, trim);
+    box(3.9, 0.50 + i * 0.17, -2.72, 0.72, 0.027, 0.041, silver);
   }
-  for (const x of [4.44, 5.36])
-    ball(x, 0.32, 0.85, 0.10, 0.12, 0.10, black);
+  for (const x of [3.44, 4.36])
+    ball(x, 0.32, -2.88, 0.10, 0.12, 0.10, black);
 
   for (let i = 0; i < 3; i++) {
     mesh(new THREE.TorusGeometry(0.37, 0.095, 8, 18), black, -6.2 + i * 0.67, 0.78, -0.5);
   }
-  box(5.22, 1.32, 1.67, 0.42, 0.19, 0.45, silver);
-  box(5.22, 1.46, 1.67, 0.36, 0.13, 0.36, trim);
   for (let i = 0; i < 4; i++) {
     bar([-2.6 + i * 0.32, 1.32, -2.58], [-2.39 + i * 0.32, 1.32, -2.43], 0.023, silver);
   }
@@ -279,7 +252,7 @@ export function makeBuildings() {
   dish.position.copy(center);
   dish.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim);
   parent.add(dish);
-  const lab = parent;
+  const office = parent;
   parent = dish;
   const profile = Array.from({ length: 13 }, (_, i) => new THREE.Vector2(i / 6, (i / 6) ** 2 * 0.17));
   const receiver = mat(0x6d6367, 0.7);
@@ -291,7 +264,7 @@ export function makeBuildings() {
     bar([Math.cos(a) * 1.83, 0.6, Math.sin(a) * 1.83], [0, 1.24, 0], 0.023, silver);
   }
   ball(0, 1.26, 0, 0.085, 0.095, 0.085, accent);
-  parent = lab;
+  parent = office;
 
   // Communication rack, bench equipment and roof service piping.
   for (const x of [-6.7, 1.62]) {
@@ -343,66 +316,128 @@ export function makeBuildings() {
     bar([x, 7.91, -3.24], [x, 8.85, -3.24], 0.030, silver);
   }
 
+  // FAU at Cauerstrasse 7-9: two towers joined by a two-storey hall.
   building(12, -9);
-  box(0, 0.18, 0, 19.9, 0.36, 11.95, concrete);
+  const campus = parent;
   const low = -3.55;
+  box(0, 0.18, 0, 19.9, 0.36, 11.95, concrete);
   box(low, 3.93, -5.44, 12.7, 7.6, 0.45);
   box(-9.66, 3.94, -0.1, 0.45, 7.6, 10.8);
-  box(low, 3.79, -0.11, 12.9, 0.37, 11.04);
   roof(low, 7.9, -0.12, 12.84, 11.52);
   box(low, 7.51, 5.57, 12.7, 0.51, 0.47);
   storefront(low, 5.73, 5.53, 12.43, 2.92, 16, false, false);
-  storefront(low, 1.97, 5.55, 12.43, 3.02, 1, true);
   for (const x of [-9.68, -6.64, 2.65]) {
     box(x, 2, 5.52, 0.24, 3.2, 0.37, trim);
     light(x, 2.59, 5.75);
   }
-  for (let i = 0; i < 3; i++) {
-    hvac(-7.48 + i * 3.42, 8.01, -1.69, 2.37);
-    box(-7.35 + i * 3.54, 3.49, 2.65, 2.53, 0.06, 0.14, white);
-    table(-7.55 + i * 3.44, 1.33, -1.46, 2.1, 1.09);
+  function tower(x: number, base: number) {
+    const top = 20.1, z = -0.78, height = top - base, middle = (top + base) / 2;
+    box(x, middle, z, 6.8, height, 8.4, black);
+    for (let y = 3.04; y < top - 1; y += 2.1) {
+      if (y < base + 1) continue;
+      storefront(x, y, 3.49, 6.49, 1.39, 7, y % 4.2 < 2, y % 4.2 < 2);
+      const first = parent.children.length;
+      storefront(0, y, 0, 8.31, 1.39, 10, false, false);
+      const side = new THREE.Group();
+      for (const m of parent.children.slice(first)) side.add(m);
+      side.rotation.y = Math.PI / 2;
+      side.position.set(x + 3.44, 0, z);
+      parent.add(side);
+      box(x, y - 1.02, 3.62, 6.9, 0.36, 0.3, paleStone);
+    }
+    for (const side of [-1, 1]) {
+      box(x + side * 3.35, middle, 3.6, 0.34, height, 0.44, paleStone);
+      for (let i = 0; i < 12; i++) box(x + side * 3.45, middle, z - 4.1 + i * 0.735, 0.22, height, 0.13, trim);
+    }
+    for (let i = 0; i < 12; i++) box(x - 3.29 + i * 0.596, middle, -5.01, 0.14, height, 0.25, trim);
+    roof(x, top + 0.1, z, 7.1, 8.8);
+    hvac(x - 1.23, top + 0.23, -1.42, 2.09);
+    hvac(x + 1.23, top + 0.23, -1.55, 1.69);
+    bar([x, top + 0.23, -1.76], [x, top + 2.9, -1.76], 0.036, silver);
+    ball(x, top + 2.9, -1.76, 0.092, 0.093, 0.092, accent);
   }
-  shelf(-7.59, 0.73, -4.43, 2.9);
-  shelf(0.44, 0.73, -4.43, 3.1);
   const towerX = 6.41;
-  const towerZ = -0.78;
-  box(towerX, 8.04, towerZ, 6.8, 15.64, 8.4, black);
-  for (let level = 0; level < 6; level++) {
-    const y = 3.04 + level * 2.1;
-    storefront(towerX, y, 3.49, 6.49, 1.39, 7, false, false);
-    const wallIndex = parent.children.length;
-    storefront(0, y, 0, 8.31, 1.39, 10, false, false);
-    const side = new THREE.Group();
-    for (const m of parent.children.slice(wallIndex)) side.add(m);
-    side.rotation.y = Math.PI / 2;
-    side.position.set(9.85, 0, towerZ);
-    parent.add(side);
-  }
+  tower(-6.3, 8);
+  tower(towerX, 0.3);
+  hvac(-0.6, 8.01, -1.69, 2.37);
   storefront(towerX - 0.7, 1.0, 3.53, 2.73, 1.65, 4, false, false);
-  for (let i = 0; i < 12; i++) {
-    const z = towerZ - 4.1 + i * 0.735;
-    box(9.88, 8.12, z, 0.23, 15.53, 0.138, trim);
-    box(2.99, 8.12, z, 0.22, 15.56, 0.13, trim);
-  }
-  for (let i = 0; i < 12; i++) {
-    const x = towerX - 3.29 + i * 0.596;
-    box(x, 8.12, -5.01, 0.14, 15.5, 0.25, trim);
-    box(x, 8.12, 3.54, 0.129, 15.5, i < 4 || i > 9 ? 0.49 : 0.29, trim);
-  }
-  roof(towerX, 15.9, towerZ, 7.1, 8.8);
-  roof(towerX, 16.19, towerZ, 6.69, 8.39);
-  hvac(towerX - 1.23, 16.32, -1.42, 2.09);
-  hvac(towerX + 1.23, 16.32, -1.55, 1.69);
-  bar([towerX, 16.34, -1.76], [towerX, 19, -1.76], 0.036, silver);
-  bar([towerX - 0.51, 17.55, -1.76], [towerX + 0.51, 17.55, -1.76], 0.025, silver);
-  ball(towerX, 19, -1.76, 0.092, 0.093, 0.092, accent);
   for (const x of [-7, 6.9]) {
     box(x, 0.47, 5.79, 2.42, 0.28, 0.39, trim);
     for (let i = 0; i < 10; i++)
       ball(x - 1.03 + i * 0.224, 0.62 + i % 3 * 0.055, 5.78, 0.17, 0.13 + i % 3 * 0.025, 0.16, green);
   }
-  // The research lab has floor service channels, wheeled diagnostic equipment,
-  // and a tightly packed row of engineering workstations behind the display.
+  box(low, 3.86, 5.71, 12.45, 0.22, 0.50, paleStone);
+  box(low, 4.06, 5.77, 12.45, 0.095, 0.34, blue);
+  box(low, 7.43, 5.77, 12.45, 0.24, 0.36, paleStone);
+  for (let i = 0; i < 9; i++) box(-9.2 + i * 1.43, 5.82, 5.73, 0.13, 2.9, 0.35, paleStone);
+  box(towerX, 1.95, 3.61, 2.62, 0.16, 0.49, paleStone);
+
+  // The ground floor is a lecture hall on the first visit and the IDC lab on the second.
+  function room() {
+    parent = new THREE.Group();
+    parent.position.copy(campus.position);
+    return parent;
+  }
+  const lecture = room(), up = 0.75;
+  // It is two storeys high, with timber on the back wall and lights over the rows.
+  for (let i = 0; i < 25; i++) box(-9.2 + i * 0.47, 3.6, -5.18, 0.38, 6.4, 0.05, warm);
+  for (let i = 0; i < 3; i++) box(-4.7, 5.5, -3.2 + i * 2, 7.5, 0.06, 0.16, white);
+  // The drawing on the board starts as a circuit and ends as a connected car.
+  box(-4.45, 2.4 + up, -5.1, 7.5, 2.1, 0.08, silver);
+  box(-4.45, 2.4 + up, -5.04, 7.3, 1.9, 0.06, mat(0x1e2b2b, 0));
+  const chalk = (points: number[][], m: THREE.Material = white) => {
+    for (let i = 1; i < points.length; i++)
+      bar([points[i - 1][0], points[i - 1][1] + up, -5], [points[i][0], points[i][1] + up, -5], 0.024, m);
+  };
+  const arc = (x: number, y: number, r: number, from: number, to: number) =>
+    Array.from({ length: 13 }, (_, i) => {
+      const a = from + (to - from) * i / 12;
+      return [x + r * Math.cos(a), y + r * Math.sin(a)];
+    });
+  chalk([[-6.9, 1.85], [-7.5, 1.85], [-7.5, 2.25]]);
+  chalk([[-7.5, 2.4], [-7.5, 2.9], [-7, 2.9], [-6.9, 3.03], [-6.75, 2.77], [-6.6, 3.03], [-6.45, 2.77], [-6.35, 2.9], [-5.9, 2.9], [-5.9, 2.42]]);
+  chalk([[-5.9, 2.28], [-5.9, 1.85], [-6.9, 1.85]]);
+  for (const [x, y, half] of [[-7.5, 2.25, 0.12], [-7.5, 2.4, 0.22], [-5.9, 2.28, 0.18], [-5.9, 2.42, 0.18]])
+    chalk([[x - half, y], [x + half, y]]);
+  chalk([[-5.3, 2.35], [-4.5, 2.35]], accent);
+  chalk([[-4.7, 2.5], [-4.5, 2.35], [-4.7, 2.2]], accent);
+  chalk([[-3.95, 2], [-3.95, 2.35], [-3.4, 2.45], [-3.05, 2.8], [-2.2, 2.8], [-1.85, 2.42], [-1.45, 2.35], [-1.45, 2], [-3.95, 2]]);
+  for (const x of [-3.35, -2.05]) chalk(arc(x, 1.97, 0.21, 0, Math.PI * 2));
+  for (const r of [0.16, 0.29]) chalk(arc(-2.6, 2.86, r, 0.5, Math.PI - 0.5), accent);
+  // The lecturer stands under the board.
+  const tan = mat(0xc99a76, 0);
+  function person(x: number, y: number, z: number, skin: THREE.Material, coat: THREE.Material, hair: THREE.Material) {
+    box(x, y + 0.33, z, 0.46, 0.66, 0.3, coat);
+    ball(x, y + 0.88, z, 0.19, 0.22, 0.19, skin);
+    ball(x, y + 0.95, z + 0.05, 0.21, 0.2, 0.2, hair);
+  }
+  box(-2.3, 0.95, -4.3, 0.75, 1.15, 0.5, wood);
+  box(-2.3, 1.55, -4.3, 0.85, 0.06, 0.6, trim);
+  person(-1.4, 1.15, -4.45, warm, blue, silver);
+  for (const x of [-1.5, -1.3]) box(x, 0.75, -4.45, 0.15, 0.8, 0.2, black);
+  // Three long rows. Their students face the board.
+  for (let row = 0; row < 3; row++) {
+    const z = -2.5 + row * 1.75;
+    box(-4.7, 1.14, z, 8.2, 0.08, 0.55, wood);
+    box(-4.7, 0.75, z - 0.24, 8.2, 0.72, 0.06, warm);
+    box(-4.7, 0.78, z + 0.62, 8.2, 0.07, 0.42, wood);
+    box(-4.7, 1.1, z + 0.86, 8.2, 0.42, 0.07, wood);
+    for (const x of [-8.7, -4.7, -0.7]) box(x, 0.72, z + 0.3, 0.09, 0.75, 1.1, trim);
+    for (let seat = 0; seat < 7; seat++) {
+      const x = -8.1 + seat * 1.13;
+      box(x, 1.19, z, 0.34, 0.02, 0.26, seat % 3 ? ivory : black);
+      if ((seat * 5 + row * 3) % 7 < 4)
+        person(x, 0.82, z + 0.6, [warm, tan, wood][(seat + row) % 3], [blue, trim, teal, warm][(seat + row) % 4], [black, trim, dark][(seat + 2 * row) % 3]);
+    }
+  }
+
+  const lab = room();
+  box(low, 3.79, -0.11, 12.5, 0.37, 10.6);
+  for (let i = 0; i < 3; i++) box(-7.35 + i * 3.54, 3.49, 2.65, 2.53, 0.06, 0.14, white);
+  for (let i = 0; i < 3; i++) table(-7.55 + i * 3.44, 1.33, -1.46, 2.1, 1.09);
+  shelf(-7.59, 0.73, -4.43, 2.9);
+  shelf(0.44, 0.73, -4.43, 3.1);
+  // Floor service channels, wheeled diagnostic equipment and a row of workstations.
   for (const z of [-0.58, 4.64]) {
     box(-3.6, 0.367, z, 7.25, 0.015, 0.14, black);
     for (let i = 0; i < 24; i++) box(-7.08 + i * 0.302, 0.377, z, 0.035, 0.012, 0.12, trim);
@@ -421,30 +456,5 @@ export function makeBuildings() {
     box(x, 1.4, 2.14, 0.47, 0.022, 0.31, glass);
     for (const dx of [-0.24, 0.24]) ball(x + dx, 0.42, 2.45, 0.083, 0.092, 0.065, black);
   }
-  for (let i = 0; i < 3; i++) {
-    bar([-8.35 + i * 3.42, 8.08, -2.36], [-8.35 + i * 3.42, 8.08, -3.64], 0.069, silver);
-  }
-  bar([-9.12, 8.08, -3.64], [0.58, 8.08, -3.64], 0.073, trim);
-  for (const y of [4.6, 8.8, 13]) {
-    box(9.88, y, towerZ, 0.09, 0.09, 8.17, silver);
-    box(towerX, y, 3.67, 6.57, 0.09, 0.09, silver);
-  }
-  // Campus building: limestone-colored pilotis, deep navy weather strips,
-  // and a horizontal sunshade separating the office floors from the research hall.
-  for (const x of [-9.39, 2.43]) {
-    box(x, 1.99, 5.07, 0.43, 3.26, 0.43, paleStone);
-    box(x, 0.48, 5.07, 0.53, 0.25, 0.53, blue);
-  }
-  box(low, 3.86, 5.71, 12.45, 0.22, 0.50, paleStone);
-  box(low, 4.06, 5.77, 12.45, 0.095, 0.34, blue);
-  box(low, 7.43, 5.77, 12.45, 0.24, 0.36, paleStone);
-  for (let i = 0; i < 9; i++) {
-    const x = -9.2 + i * 1.43;
-    box(x, 5.82, 5.73, 0.13, 2.9, 0.35, paleStone);
-  }
-  for (const y of [4.06, 8.29, 12.5, 15.81]) {
-    box(towerX, y, 3.76, 6.6, 0.13, 0.095, blue);
-  }
-  box(towerX, 1.95, 3.61, 2.62, 0.16, 0.49, paleStone);
-  return root;
+  return { root, lecture, lab };
 }

@@ -9,6 +9,10 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   const wall = new T.MeshStandardMaterial({ color: 0xc7b6a1, roughness: .95 })
   const brass = new T.MeshStandardMaterial({ color: 0xb59560, metalness: .65, roughness: .35 })
   const green = new T.MeshStandardMaterial({ color: 0x536c50, roughness: .9 })
+  // The dictionaries on the shelf wear the German flag.
+  const black = new T.MeshStandardMaterial({ color: 0x0c0c0e, roughness: .8 })
+  const crimson = new T.MeshStandardMaterial({ color: 0xb3202a, roughness: .8 })
+  const gold = new T.MeshStandardMaterial({ color: 0xe2a92f, roughness: .8 })
   const staticParts = new T.Group()
   function box(x: number, y: number, z: number, w: number, h: number, d: number, material: T.Material) {
     const o = new T.Mesh(new T.BoxGeometry(w, h, d), material); o.position.set(x, y, z); staticParts.add(o); return o
@@ -27,7 +31,7 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   // Screen bezel, shelf, books and a warm desk lamp.
   box(0, 2.35, -3.17, 4.35, 2.45, .13, dark)
   box(-2.7, 2.35, -3.05, .65, .07, .45, walnut)
-  for (let i = 0; i < 5; i++) box(-2.92 + i * .11, 2.55, -3.04, .08, .34 + (i % 3) * .08, .26, [walnut, dark, brass][i % 3])
+  for (let i = 0; i < 5; i++) box(-2.92 + i * .11, 2.55, -3.04, .08, .34 + (i % 3) * .08, .26, [black, crimson, gold][i % 3])
   box(2.45, 1.15, -2.08, .42, .07, .35, dark)
   box(2.45, 1.55, -2.12, .045, .8, .045, brass)
   box(2.25, 1.94, -2.12, .45, .05, .05, brass)
@@ -37,12 +41,6 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   for (let i = 0; i < 7; i++) {
     const leaf = new T.Mesh(new T.SphereGeometry(.18, 7, 5), green); leaf.position.set(-2.5 + Math.sin(i * 2.4) * .19, 1.48 + (i % 3) * .12, -1.9 + Math.cos(i * 2.4) * .19); leaf.scale.set(.7, 1.7, .7); staticParts.add(leaf)
   }
-  // Framed racing print and a small trophy.
-  box(2.65, 2.7, -3.1, .7, .95, .08, walnut)
-  box(2.65, 2.7, -3.04, .58, .82, .03, dark)
-  box(2.65, 2.7, -3.01, .4, .06, .03, brass).rotation.z = -.45
-  box(-1.95, 1.18, -2.1, .3, .08, .25, dark)
-  box(-1.95, 1.35, -2.1, .08, .3, .08, brass)
   // Small, recognisable things on the desk keep the display at human scale.
   const charcoal = new T.MeshStandardMaterial({color:0x14151a})
   const bone = new T.MeshStandardMaterial({color:0xddcfbb})
@@ -92,6 +90,32 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
     drum(-1.45+dx,1.208,-1.62+dz,.094,.107,charcoal).rotation.x=Math.PI/2
     drum(-1.45+dx,1.208,-1.62+dz,.044,.113,brass).rotation.x=Math.PI/2
   }
+  // The desktop PC for Vigil and stumps for cricket.
+  box(1.35,.62,-1.75,.44,.9,.95,charcoal)
+  box(1.35,.62,-1.265,.36,.8,.02,new T.MeshStandardMaterial({color:0x1d2a30}))
+  const fan=new T.MeshBasicMaterial({color:0x8eb6a0})
+  for(const y of [.4,.82]){
+    const ring=new T.Mesh(new T.TorusGeometry(.13,.017,8,24),fan)
+    ring.position.set(1.35,y,-1.245);staticParts.add(ring)
+  }
+  for(const dz of [-.14,0,.14])drum(-2,.58,.6+dz,.022,.84,brass)
+  box(-2,1.015,.6,.03,.025,.34,brass)
+  // Club colours beside the screen: no logos, just the names.
+  function banner(x:number,ground:string,ink:string,top:string,bottom:string){
+    const c=document.createElement('canvas');c.width=128;c.height=320
+    const g=c.getContext('2d')!
+    g.fillStyle=ground;g.fillRect(0,0,128,320)
+    g.fillStyle=ink;g.textAlign='center'
+    g.font='700 54px system-ui, sans-serif';g.fillText(top,64,130)
+    g.font='700 84px system-ui, sans-serif';g.fillText(bottom,64,230)
+    g.fillRect(0,286,128,12)
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+    const cloth=new T.Mesh(new T.PlaneGeometry(.42,1.05),new T.MeshStandardMaterial({map,roughness:.9}))
+    cloth.position.set(x,2.72,-3.12);studio.add(cloth)
+    box(x,3.25,-3.12,.48,.035,.035,brass)
+  }
+  banner(2.42,'#b3131f','#f4c430','RCB','18')
+  banner(2.92,'#14213f','#f4c430','MAX','V')
   studio.add(batch(staticParts))
   const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 560
   const ctx = canvas.getContext('2d')!
@@ -104,7 +128,7 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
   let last=''
   return (time, project, value, word) => {
     const key=project+'-'+value+'-'+word
-    if(project!==1&&key===last)return
+    if(project!==3&&key===last)return
     last=key
     ctx.fillStyle = '#171a1d'; ctx.fillRect(0, 0, 1024, 560)
     if (project === 0) {
@@ -116,16 +140,21 @@ export function makeLoft(scene: T.Scene): (time: number, project: number, value:
       const curves = [ [[250,150],[420,80],[720,100],[794,188]], [[794,188],[870,290],[720,315],[748,390]], [[748,390],[770,480],[470,469],[410,405]], [[410,405],[350,340],[190,405],[180,300]], [[180,300],[170,225],[190,180],[250,150]] ]
       for (let c = 0; c < 2; c++) { const t = ((value / 10 + c * .23) % 1 + 1) % 1 * curves.length, k = Math.floor(t), u = t - k, p = curves[k], q = 1-u; const coord = (axis: number) => q*q*q*p[0][axis]+3*q*q*u*p[1][axis]+3*q*u*u*p[2][axis]+u*u*u*p[3][axis]; const dx = 3*q*q*(p[1][0]-p[0][0])+6*q*u*(p[2][0]-p[1][0])+3*u*u*(p[3][0]-p[2][0]), dy = 3*q*q*(p[1][1]-p[0][1])+6*q*u*(p[2][1]-p[1][1])+3*u*u*(p[3][1]-p[2][1]); ctx.save(); ctx.translate(coord(0),coord(1)); ctx.rotate(Math.atan2(dy,dx)); ctx.scale(1.6,1.6); ctx.fillStyle = '#111'; ctx.fillRect(-12,-10,6,20); ctx.fillRect(7,-10,6,20); ctx.fillStyle = c ? '#ecece5' : '#d74a43'; round(-17,-5,34,10,4); ctx.restore() }
       label(`${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`, 828, 65, 40)
-    } else if (project === 1) {
+    } else if (project === 3) {
       label('VIGIL', 50, 72, 42)
       for (let i = 0; i < 3; i++) { const v = Math.max(0, Math.min(1, i===1?.94:value * (.85 + i * .06) + .04 * Math.sin(time * 2 + i))); const x = 75 + i * 305; ctx.fillStyle = '#282e2d'; round(x, 150, 255, 300, 16); label(['CPU','BATTERY','NETWORK'][i], x+24, 202, 31, '#9faea5'); label(`${Math.round(v*100)}%`, x+24, 297, 64); ctx.fillStyle = '#3d4944'; round(x+24, 360, 207, 12, 6); ctx.fillStyle = '#8eb6a0'; round(x+24, 360, 207*v, 12, 6) }
     } else if (project === 2) {
       label('SPRACHBOOT', 50, 72, 38, '#e5ded1')
       ctx.fillStyle = '#eee4d2'; round(190, 125, 644, 335, 22); ctx.textAlign='center'; label(word, 512, 313, 72, '#302c29'); ctx.textAlign='left'
-    } else {
-      label('NEST', 50, 72, 42)
-      const vals = [Math.max(0,Math.min(1,value)), (1-Math.max(0,Math.min(1,value)))/2, (1-Math.max(0,Math.min(1,value)))/2]
-      vals.forEach((v,i) => { const x = 210+i*215; ctx.fillStyle = ['#d7a980','#91a999','#c7b7a2'][i]; round(x, 430-v*270, 130, Math.max(5,v*270), 8); label(`€${Math.round(v*90)}`, x+22, 410-v*270, 41); label(['YOU','ALEX','SAM'][i], x+30, 484, 30, '#aaa9a0') })
+    } else if (project === 1) {
+      // The scoreboard. `value` is runs, `word` the balls and the last call.
+      const [balls, call] = word.split('|')
+      ctx.fillStyle = '#5c1118'; ctx.fillRect(0, 0, 1024, 96)
+      label('ONE MORE OVER', 45, 64, 38, '#f4c430')
+      ctx.fillStyle = '#23272a'; round(45, 135, 440, 380, 18); round(520, 135, 459, 380, 18)
+      label('RUNS', 85, 200, 32, '#aaa9a0'); label(String(value), 85, 410, 190)
+      label('BALLS', 560, 200, 32, '#aaa9a0'); label(balls, 560, 285, 76)
+      label(call, 560, 440, 76, '#f4c430')
     }
     texture.needsUpdate = true
   }

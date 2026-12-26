@@ -162,5 +162,27 @@ export function makeAvatar() {
     instrument.scale.setScalar(inspect)
   }
 
-  return { root, pose }
+  // A bat for the home studio. Side-on stance: lift is the backswing, swing the follow-through.
+  const willow = pigment('#d9b77f')
+  const bat = joint(arms[1].hand, [0, -.05, .03])
+  part(bat, scarlet, [0, .05, 0], [.045, .24, .045], box)
+  part(bat, willow, [0, -.34, 0], [.13, .56, .055], box)
+  bat.visible = false
+  function play(on: boolean, swing: number) {
+    bat.visible = on
+    if (!on) return
+    const { lerp } = THREE.MathUtils
+    arms.forEach(({ shoulder, elbow, hand }, index) => {
+      const side = index === 0 ? -1 : 1
+      shoulder.rotation.set(lerp(-.62, -1.75, swing), 0, side * lerp(-.2, -.38, swing))
+      elbow.rotation.x = lerp(-.55, -.2, swing)
+      hand.rotation.set(0, 0, 0)
+    })
+    bat.rotation.x = lerp(.95, -1.3, swing)
+    upper.rotation.x = .2
+    upper.rotation.y = lerp(-.35, .5, swing)
+    head.rotation.x = .02
+  }
+
+  return { root, pose, play, rig: { hips, upper, head, arms, legs } }
 }

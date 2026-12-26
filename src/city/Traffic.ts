@@ -3,112 +3,106 @@ import {vehicle} from './vehicle'
 import {roads} from './Roads'
 import {batch} from './Streets'
 
+// An illustration of the thesis problem, not its data. The power map uses metres.
+// One unit on the bench is 14.2 m, and the root shrinks it to fit.
+const metres=14.2
+const nodes=[[85,85],[-85,85],[-85,-85],[85,-85]].map(([x,y])=>new T.Vector2(x,y))
+const users=[new T.Vector2(0,80),new T.Vector2(0,-80)]
+
 export function makeTraffic(){
-  const {track,root}=roads()
+  // The outdoor circuit is scenery. The thesis scene plays on the bench at the IDC.
+  const {root:circuit}=roads()
+  const root=new T.Group()
+  root.scale.setScalar(.2)
+  root.position.set(8.75,1.29,-6.75)
   const steel=new T.MeshStandardMaterial({color:0x777886,metalness:.45})
   const dark=new T.MeshStandardMaterial({color:0x282932})
-  const signal=new T.MeshBasicMaterial({color:0xff8038})
-  const phoneLight=new T.MeshBasicMaterial({color:0xffe3bd})
+  const screen=new T.MeshBasicMaterial({color:0x8cc8ff})
   const fixed=new T.Group()
   const cube=new T.BoxGeometry()
   function box(x:number,y:number,z:number,w:number,h:number,d:number,m:T.Material){
     const mesh=new T.Mesh(cube,m)
     mesh.position.set(x,y,z);mesh.scale.set(w,h,d);fixed.add(mesh)
-    return mesh
   }
-  const plane=new T.PlaneGeometry()
-  function pool(color:number,strength:number){
-    return new T.ShaderMaterial({
-      uniforms:{tint:{value:new T.Color(color)},strength:{value:strength}},
-      transparent:true,depthWrite:false,
-      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:'varying vec2 v;uniform vec3 tint;uniform float strength;void main(){gl_FragColor=vec4(tint,strength*(1.-smoothstep(.13,.5,length(v-.5))));}'
-    })
-  }
-  const shadow=pool(0x06060a,.88),beam=pool(0xffedcb,.23)
+  const spot=(p:T.Vector2,y=0)=>new T.Vector3(p.x/metres,y,-p.y/metres)
+  // Radiated power on the table: 12 antennas per radio, one beam for each phone and one for the car.
+  const field=new T.ShaderMaterial({
+    uniforms:{
+      nodes:{value:nodes},users:{value:users},car:{value:new T.Vector2()},
+      sending:{value:[0,0,0,0]},serving:{value:1},size:{value:new T.Vector2(24.6*metres,12.6*metres)}
+    },
+    transparent:true,depthWrite:false,
+    vertexShader:'varying vec2 p;uniform vec2 size;void main(){p=(uv-.5)*size;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 p;
+      uniform vec2 nodes[4],users[2],car;uniform float sending[4],serving;
+      float side(vec2 node,vec2 to){vec2 a=normalize(-node),b=normalize(to-node);return a.x*b.y-a.y*b.x;}
+      float gain(float u){float x=1.5708*u,s=sin(x),n=abs(s)<.001?12.:sin(12.*x)/s;return n*n/12.;}
+      float level(float power,float low,float high){return smoothstep(low,high,10.*log(power+1e-9)/log(10.));}
+      void main(){
+        float sense=0.,data=0.;
+        for(int i=0;i<4;i++){
+          vec2 d=p-nodes[i];float u=side(nodes[i],p),spread=1./(12.566*max(dot(d,d),40.));
+          sense+=spread*sending[i]*gain(u-side(nodes[i],car));
+          data+=spread*serving*(gain(u-side(nodes[i],users[0]))+gain(u-side(nodes[i],users[1])));
+        }
+        vec3 colour=vec3(1.,.42,.12)*level(sense,-44.,-14.)+vec3(.2,.5,.95)*level(data,-42.,-20.)*.75;
+        gl_FragColor=vec4(colour,min(1.,max(colour.r,colour.b)*1.1));
+      }`
+  })
+  const map=new T.Mesh(new T.PlaneGeometry(24.6,12.6),field)
+  map.rotation.x=-Math.PI/2;map.position.y=.03
+  root.add(map)
   const car=new T.Group()
   const model=batch(vehicle())
-  model.scale.setScalar(4.5/156)
+  model.scale.setScalar(1.9/156)
   car.add(model)
   for(const child of model.children)child.castShadow=false
-  for(const side of [-1,0,1]){
-    const spot=new T.Mesh(plane,side?beam:shadow)
-    spot.rotation.x=-Math.PI/2
-    spot.scale.set(side?3.35:6.66,side?1.28:3.105,1)
-    spot.position.set(side?3.35:0,.037,.5*side)
-    car.add(spot)
-  }
   root.add(car)
-  function move(distance:number){
-    const p=track.point(distance)
-    const d=track.point(distance+.15).sub(track.point(distance-.15))
-    car.position.copy(p);car.position.y+=.028
-    car.rotation.y=Math.atan2(-d.z,d.x)
-  }
-  const corners=new T.Group()
-  const bracket=new T.LineBasicMaterial({color:0xff974e,transparent:true,opacity:.9})
-  for(const x of [-2.43,2.43])for(const z of [-1.12,1.12]){
-    const pts=[[x*.8,.13,z],[x,.13,z],[x,.13,z*.65],[x,.13,z],[x,.66,z]]
-    corners.add(new T.Line(new T.BufferGeometry().setFromPoints(pts.map(([x,y,z])=>new T.Vector3(x,y,z))),bracket))
-  }
-  car.add(corners)
-  // Four roadside units share the sensing signal with two test receivers.
-  const sources=[[8,9.15],[20.8,9.15],[8,14.8],[20.8,14.8]].map(([x,z])=>{
-    const y=z<12?5.2:3.2
-    box(x,.26,z,.84,.45,.84,dark)
+  const signals=nodes.map(node=>{
+    const {x,z}=spot(node),y=z<0?3.2:2.2,signal=new T.MeshBasicMaterial()
+    box(x,.2,z,.7,.4,.7,dark)
     box(x,y/2,z,.11,y,.11,steel)
-    for(const side of [-1,1]){
-      box(x+side*.23,y-.52,z,.19,.95,.24,steel)
-      box(x+side*.23,y-.22,z+.13,.115,.25,.025,signal)
-    }
-    box(x,y-.5,z,.68,.09,.12,dark)
-    box(x,y+.14,z,.1,.55,.1,signal)
-    return new T.Vector3(x,y+.4,z)
+    box(x,y,z,.62,1,.24,dark)
+    box(x,y,z+.13,.4,.76,.03,signal)
+    return signal
   })
-  const phones=[11.6,17.3].map(x=>{
-    box(x,.57,12,.61,1.14,.52,steel)
-    box(x,1.62,12,.62,1.09,.17,dark)
-    box(x,1.62,12.1,.5,.9,.03,phoneLight)
-    return new T.Vector3(x,1.84,12)
-  })
-  for(const x of [9,19.9]){
-    box(x,.51,12,1.25,1,1.85,dark)
-    for(let i=0;i<6;i++)box(x,.26+i*.11,12.94,1,.042,.035,steel)
+  for(const user of users){
+    const {x,z}=spot(user)
+    box(x,.16,z,.7,.32,.5,dark)
+    box(x,.86,z,.6,1.08,.13,dark)
+    box(x,.86,z+.08,.48,.9,.02,screen)
   }
   root.add(batch(fixed))
-  const packet=new T.SphereGeometry(.087,10,8)
-  function connection(from:T.Vector3,to:T.Vector3,color:T.MeshBasicMaterial){
-    const geometry=new T.BufferGeometry().setFromPoints([from,to])
-    const material=new T.LineBasicMaterial({color:color.color,transparent:true,depthWrite:false})
-    const line=new T.Line(geometry,material),point=new T.Mesh(packet,color)
+  // Every radio listens for the echo, whether it sends or not.
+  const echo=new T.LineBasicMaterial({color:0xfff1da,transparent:true,opacity:.2,depthWrite:false})
+  const dot=new T.MeshBasicMaterial({color:0xfff1da,transparent:true,opacity:.8})
+  const dots=new T.SphereGeometry(.1,10,8)
+  const echoes=nodes.map(node=>{
+    const to=spot(node,spot(node).z<0?3.2:2.2)
+    const line=new T.Line(new T.BufferGeometry().setFromPoints([to,to]),echo),point=new T.Mesh(dots,dot)
     line.frustumCulled=false;root.add(line,point)
-    return (phase:number,opacity:number)=>{
-      geometry.attributes.position.setXYZ(1,to.x,to.y,to.z)
-      geometry.attributes.position.needsUpdate=true
-      material.opacity=opacity
-      point.position.copy(from).lerp(to,phase)
-      point.scale.setScalar(Math.sin(phase*Math.PI)*opacity*2.5)
-    }
-  }
-  const sensor=new T.Vector3()
-  const links=sources.map((source,i)=>{
-    const sense=connection(source,sensor,signal)
-    const data=connection(source,phones[i%2],phoneLight)
-    const pulse=new T.Mesh(new T.RingGeometry(.968,1,48),new T.MeshBasicMaterial({color:0xff9145,transparent:true,side:T.DoubleSide,depthWrite:false}))
-    pulse.rotation.x=-Math.PI/2;pulse.position.copy(source);root.add(pulse)
-    return (time:number,serve:boolean)=>{
-      const phase=(time*.86+i*.25)%1
-      const intensity=1-T.MathUtils.smoothstep(source.distanceTo(sensor),6,18)
-      sense(phase,.06+.59*intensity)
-      data(phase,serve?.52:0)
-      pulse.scale.setScalar(.16+phase*1.6)
-      pulse.material.opacity=(1-phase)*.55
+    return (from:T.Vector3,phase:number)=>{
+      const at=line.geometry.attributes.position
+      at.setXYZ(1,from.x,from.y,from.z);at.needsUpdate=true
+      point.position.lerpVectors(from,to,phase)
     }
   })
-  return {root,position:car.position,update(time:number,serve:boolean){
-    move(time*3.52)
-    sensor.copy(car.position);sensor.y+=1.46
-    links.forEach(update=>update(time,serve))
-    phoneLight.color.setHex(serve?0xffe3bd:0x383944)
-  }}
-}
+  const off=new T.Color(0x3b3c47),orange=new T.Color(0xff8038),sensor=new T.Vector3(),toward=new T.Vector2()
+  return {circuit,root,update(time:number,serve:boolean){
+    const angle=time*.22,{car:target,sending,serving}=field.uniforms
+    target.value.set(48*Math.cos(angle),34*Math.sin(angle))
+    const heading=Math.atan2(34*Math.cos(angle),-48*Math.sin(angle))
+    car.position.copy(spot(target.value,.04))
+    car.rotation.y=heading
+    // A flat side reflects best straight ahead, so the radios that face one send louder.
+    signals.forEach((signal,n)=>{
+      const view=toward.subVectors(nodes[n],target.value).angle()-heading
+      const strength=Math.sin(view)**6
+      sending.value[n]=60*strength
+      signal.color.copy(off).lerp(orange,Math.min(1,strength*1.6))
+    })
+    serving.value=serve?3:0
+    screen.color.setHex(serve?0x8cc8ff:0x3b3c47)
+    sensor.copy(car.position).setY(.6)
+    echoes.forEach((move,n)=>move(sensor,(time*.7+n*.25)%1))
+  }}}

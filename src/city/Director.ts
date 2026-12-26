@@ -1,12 +1,18 @@
 import * as T from 'three'
-import {chapters,end} from './story'
+import {chapters,end,leave} from './story'
+import {makeGlide,makePace} from './scroll'
 import {makeProjects} from './Projects'
 import {makeStations} from './Stations'
+import {makeLab} from './Lab'
+import {isOpen,makeLock} from './Lock'
+import {lockSpot,onBike} from './Kix'
+import {beside,makeRide,sensor} from './Ride'
+import {benchAt,makeBench,playing} from './Bench'
 import {opening} from './Opening'
 import {makeAvatar} from './Avatar'
-import {makeInstruments} from './Instruments'
 import {makeTraffic} from './Traffic'
 import {makeBuildings} from './Buildings'
+import {makeCampus} from './Campus'
 import {batch,streets,projectRooms} from './Streets'
 
 // Small luminous details are generated in world space so they stay locked to their fixtures.
@@ -24,7 +30,7 @@ function lights(scene:T.Scene){
     scene.add(plane)
     return plane
   }
-  const headlamp=glow(-14.50,2.67,12.04,2.6,0xffeab4)
+  const headlamp=glow(...onBike(196,349).toArray(),1.7,0xffeab4)
   for(const [x,z] of [[-23,16],[-17,16],[-7,16],[-5,8],[-9,-2.4],[-18,-2.45],[-24,-2.4],[1,-5],[6,3],[16,3],[22,3],[27,4],[-25.3,19.65],[-14,19],[5,-16],[12,-16],[-18,-16],[9,-24],[21,-24],[-22,-24]])glow(x,2.9,z,2.25,0xffbe7b)
   return (unlock:number)=>{
     headlamp.material.uniforms.strength.value=.025+unlock*.38
@@ -33,16 +39,43 @@ function lights(scene:T.Scene){
 const {lerp,smoothstep}=T.MathUtils
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const path=(points:number[][])=>new T.CatmullRomCurve3(points.map(([x,z])=>v(x,.06,z)))
-const campusPath=[[-6,-3.5],[.1,-3.45],[2,-1.5],[10,-1.1],[11.87,-1.85]]
+const campusPath=[[-6,-3.5],[.1,-3.45],[2,-1.5],[10.6,-1.1],[12.1,-1.5]]
+const seat=[[12.3,-3.4],[12.35,-5.2],[12.35,-7.1]]
 const routes=[
   path([[-22.45,18.8],[-20,18.5],[-18,15.5],[-14,15.35],[-13.4,14.35],[-13.17,12.9]]),
-  path([[-13.17,12.9],[-13.4,14.45],[-12.8,15.3],[-6,15.25],[-6.5,9],[-6,3],...campusPath]),
-  path([...campusPath.slice().reverse(),[-13.9,-3.6],[-14.42,-5.1],[-14.42,-6.04]]),
+  path([[beside.x,beside.z],[-15.2,14.6],[-12.8,15.3],[-6,15.25],[-6.5,9],[-6,3],...campusPath]),
+  path([[12.1,-1.5],...seat]),
+  path([...seat.slice().reverse(),...campusPath.slice().reverse(),[-13.9,-3.6],[-14.42,-5.1],[-14.42,-6.04]]),
   path([[-14.42,-6.04],[-14.42,-5.1],[-13.9,-3.6],...campusPath]),
-  path([[11.87,-1.85],[12.45,-3.4],[12.45,-5.7]])
+  path([[12.1,-1.5],[12.3,-3.4],[12.5,-6.8]]),
+  // Home: out of the lab, up the avenue and over the rear crossing.
+  path([[12.5,-6.8],[12.3,-3.4],[12.1,-1.5],[10,-1.1],[2.6,-1.4],[.45,-4],[.35,-10],[.6,-16],[1.1,-20.4],[1.8,-23],[4.1,-23.5],[4.7,-24.3]])
 ]
-const headings=[-1.31,-2.36,-.87,-2.36,-1.51]
+// The tour's clock stops twice in the workshop, once for the bench and once for the ride, then runs on.
+const pause={at:.2,length:.54,stop:.8}
+// On the scooter he sits down, fits the lock (`fit`), then unlocks it.
+const ride={at:.262,length:.29,stop:.862}
+const fitting={at:.06,length:.09}
+const total=end+pause.length+ride.length
+function clock(scroll:number){
+  const bench=T.MathUtils.clamp((scroll-pause.at)/pause.length,0,1)
+  const rest=scroll-bench*pause.length
+  const spent=T.MathUtils.clamp(rest-ride.at,0,ride.length)
+  const fit=T.MathUtils.clamp((spent-fitting.at)/fitting.length,0,1)
+  return {t:rest-spent,bench,fit,mount:(spent-fit*fitting.length)/(ride.length-fitting.length)}
+}
+const toScroll=(stop:number)=>stop+(stop>pause.at?pause.length:0)+(stop>ride.at?ride.length:0)
+const toBench=path([[-13.98,15.35],[-12.8,14.6],[-12.65,12.4],[-12.1,10.75],[benchAt.x-.5,10.62]])
+const toScooter=path([[benchAt.x-.5,10.62],[-11.95,10.75],[-12.6,12],[-13.3,13.15],[beside.x,beside.z]])
+const headings=[-1.31,-2.9,-2.65,-.87,-2.9,-1.51,Math.PI]
 const scenes=[.27,.61,.95]
+// The jump from the L and each stop get extra scrolling, in the tour's scroll units.
+const pace=makePace(total,[
+  [.02,.05,.3],
+  [pause.at+pause.length*.7,pause.at+pause.length*.92,.8],
+  [pause.length+ride.at+ride.length*.78,toScroll(chapters[0].fade[2]),.8],
+  ...chapters.slice(1).map(({fade:[,from,to]})=>[toScroll(from),toScroll(to),1.1] as const)
+])
 export function mount(host:HTMLDivElement){
   const stage=host.querySelector('main')!
   const canvas=host.querySelector('canvas')!
@@ -53,7 +86,8 @@ export function mount(host:HTMLDivElement){
   renderer.shadowMap.needsUpdate=true
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,350)
   const avatar=makeAvatar(),traffic=makeTraffic()
-  const city=batch(makeBuildings())
+  const {root:buildings,...rooms}=makeBuildings()
+  const city=batch(buildings)
   const landscape=batch(streets())
   const sun=new T.DirectionalLight(0xffecdb,2.25)
   sun.position.set(-28,48,24)
@@ -64,7 +98,7 @@ export function mount(host:HTMLDivElement){
   sun.shadow.bias=-.00024
   const rim=new T.DirectionalLight(0xd2dbff,1.05)
   rim.position.set(12,15,-24)
-  scene.add(sun,rim,new T.HemisphereLight(0xe1e4ff,0xa68871,1.05),city,landscape,traffic.root,avatar.root)
+  scene.add(sun,rim,new T.HemisphereLight(0xe1e4ff,0xa68871,1.05),city,landscape,traffic.circuit,traffic.root,avatar.root)
   avatar.root.traverse(o=>o.castShadow=false)
   for(const [x,y,z] of [[-15,4.55,11.5],[-17,2.75,-6],[-17,6.35,-6.6],[11,3.1,-2],[3,2,4]]){
     const light=new T.PointLight(0xffbc7e,46,10)
@@ -74,8 +108,8 @@ export function mount(host:HTMLDivElement){
   const route=new T.Mesh(new T.TubeGeometry(routes[0],72,.043,6),new T.MeshBasicMaterial({color:0xff792d}))
   scene.add(route)
   const illuminate=lights(scene)
-  const stations=makeStations(scene)
-  let instruments:ReturnType<typeof makeInstruments>|undefined
+  const stations=makeStations(scene),lock=makeLock(scene),bench=makeBench(scene),saddle=makeRide(avatar.root,avatar.rig)
+  const campusDoor=makeCampus(scene,rooms)
   const shadow=new T.Mesh(new T.PlaneGeometry(2.2,1.3),new T.ShaderMaterial({
     transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(.015,.01,.01,.72*(1.-smoothstep(.05,.49,length(v-.5))));}'
@@ -84,25 +118,59 @@ export function mount(host:HTMLDivElement){
   scene.add(shadow)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const link=stage.querySelector<HTMLAnchorElement>('.routes a')!
-  const intro=stage.querySelectorAll<HTMLElement>('header,.hello')
+  const intro=stage.querySelectorAll<HTMLElement>('header,.hello h1,.hello p,.routes a')
   const nav=stage.querySelector<HTMLElement>('.tour-links')!
   const ticks=stage.querySelectorAll<HTMLElement>('.tour-controls a')
-  const articles=stage.querySelectorAll<HTMLElement>('.chapter')
+  const articles=stage.querySelectorAll<HTMLElement>('.chapter:not(.bench)')
+  const benchCopy=stage.querySelector<HTMLElement>('.bench')!
+  const steps=benchCopy.querySelectorAll<HTMLElement>('.build li')
+  const battery=benchCopy.querySelector<HTMLOutputElement>('#battery')!
+  const unlocker=benchCopy.querySelector<HTMLButtonElement>('#unlock')!
+  const unlockText=unlocker.firstElementChild!
+  // Hold the button, or the sensor in the picture. A keyboard or a screen reader needs only one press.
+  let held=false,canPlay=false,listed=-1
+  const spot=new T.Vector3()
+  function onSensor(event:PointerEvent){
+    if(!canPlay||(event.target as Element).closest('a,button,summary,label'))return false
+    spot.copy(bench.press).project(camera)
+    const {left,top}=stage.getBoundingClientRect()
+    return Math.hypot(event.clientX-left-(spot.x+1)*w/2,event.clientY-top-(1-spot.y)*h/2)<Math.max(44,w*.035)
+  }
+  function hold(event:PointerEvent){
+    if(event.button||!(unlocker.contains(event.target as Node)||onSensor(event)))return
+    const still=reduced.matches
+    // Without motion there is nothing to hold for, and the button's own click does the work.
+    if(still&&unlocker.contains(event.target as Node))return
+    if(still||isRunning)bench.toggle()
+    else held=true
+    refresh()
+  }
+  function release(){held=false}
+  function tap(event:MouseEvent){
+    if(event.detail&&!reduced.matches)return
+    bench.toggle();refresh()
+  }
+  const quiet=(event:Event)=>event.preventDefault()
+  let isRunning=false
+  stage.addEventListener('pointerdown',hold)
+  for(const type of ['pointerup','pointercancel','blur'])addEventListener(type,release)
+  unlocker.addEventListener('click',tap)
+  unlocker.addEventListener('contextmenu',quiet)
   const perch=stage.querySelector<HTMLElement>('.perch')!
   const atlas=stage.querySelector<HTMLElement>('.atlas')!
   const skip=nav.querySelector<HTMLAnchorElement>(':scope > a:last-child')!
   const work=stage.querySelector<HTMLElement>('.work')!
-  const serve=work.querySelector<HTMLInputElement>('[name=serve]')!
-  const noise=work.querySelector<HTMLInputElement>('[name=noise]')!
-  const events=work.querySelector<HTMLInputElement>('[name=events]')!
+  const serve=stage.querySelector<HTMLInputElement>('[name=serve]')!
   const motor=stage.querySelector<HTMLOutputElement>('#motor')!
   const stand=stage.querySelector<HTMLInputElement>('[name=stand]')!
-  const matches=stage.querySelector<HTMLInputElement>('[name=matches]')!
-  const receivers=stage.querySelector<HTMLInputElement>('[name=receivers]')!
+  const workings=stage.querySelector<HTMLDetailsElement>('.how')!
+  let shown=-1,dirty=true,raf=0,last=-1
   const openRoofs=projectRooms(scene)
+  const lab=makeLab(stage,scene,refresh)
   const projects=makeProjects(stage,scene,refresh)
   // Native anchors belong to the articles until the sticky canvas takes over.
-  const anchors=[...articles,work].map(el=>{
+  const stops=[pause.at+pause.length*pause.stop,...chapters.map((c,i)=>i?toScroll(c.stop):pause.length+ride.at+ride.length*ride.stop),total]
+  const anchors=[benchCopy,...articles,work].map(el=>{
     const mark=document.createElement('div')
     mark.id=el.id
     el.removeAttribute('id')
@@ -114,50 +182,71 @@ export function mount(host:HTMLDivElement){
   })
   host.dataset.ready=''
   let onCampus=false
+  // Things in the studio open their project. The buttons do the same for keyboards.
+  function hovered(event:MouseEvent){
+    if(work.inert||(event.target as Element).closest('a,button,label,input'))return -1
+    // The stage scrolls up once the footer comes into view.
+    const {left,top}=stage.getBoundingClientRect()
+    return projects.pick(camera,event.clientX-left,event.clientY-top,w,h)
+  }
+  const point=(event:PointerEvent)=>{stage.style.cursor=onSensor(event)||hovered(event)>=0?'pointer':''}
+  const choose=(event:MouseEvent)=>projects.select(hovered(event))
+  stage.addEventListener('pointermove',point)
+  stage.addEventListener('click',choose)
   function refresh(){dirty=true}
   let w=0,h=0,range=0,desk=true
   let a:DOMRect,b:DOMRect,slot:DOMRect
-  let shown=-1,dirty=true,raf=0,last=-1
+  const glide=makeGlide()
+  // The extra 1.42 screens match the range below.
+  host.style.height=(pace.length+1.42)*100+'svh'
   function resize(){
+    const oldRange=range,oldHeight=h
     w=stage.clientWidth;h=stage.clientHeight;desk=w>800
     // Leave a little room after the last camera keyframe. Focusing a control
     // can scroll its centre upwards without sending the camera back to FAU.
     range=host.offsetHeight-1.42*h
-    anchors.forEach(({mark},i)=>mark.style.top=range*(chapters[i]?.stop??end)/end+'px')
+    anchors.forEach(({mark},i)=>mark.style.top=range*pace.toPage(stops[i])/pace.length+'px')
+    if(oldRange&&range!==oldRange){
+      // A shorter page may already have clamped scrollY to the new bottom.
+      if(scrollY>oldRange+.42*oldHeight||scrollY+innerHeight>=document.documentElement.scrollHeight-1){
+        document.getElementById('contact')?.scrollIntoView()
+      }else window.scrollTo(0,scrollY/oldRange*range)
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio,desk?1.45:1.65,Math.sqrt(2300000/(w*h))))
     renderer.setSize(w,h,false)
     a=perch.getBoundingClientRect();b=link.getBoundingClientRect();slot=atlas.getBoundingClientRect()
-    shown=-1;dirty=true
+    glide.snap();shown=-1;dirty=true
   }
   const observer=new ResizeObserver(resize)
   observer.observe(stage);observer.observe(perch);observer.observe(atlas)
   resize()
   // The static document and sticky scene have different heights.
   if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  function updateUI(t:number,weights:number[],focus:number){
+  function updateUI(t:number,weights:number[],focus:number,atBench:number){
     const fade=1-smoothstep(t,.009,.019)
     host.style.setProperty('--intro',String(fade))
     const farewell=smoothstep(t,.056,.068)
     host.style.setProperty('--button',String(1-farewell))
     host.style.setProperty('--tour',String(smoothstep(t,.094,.125)))
     host.style.setProperty('--focus',String(focus))
-    intro.forEach(el=>el.inert=t>.019)
+    intro.forEach(el=>el.inert=el===link?farewell===1:fade===0)
     nav.inert=t<.11
-    const reveal=smoothstep(t,1.141,1.186)
+    const reveal=smoothstep(t,leave+.39,leave+.435)
     work.style.opacity=String(reveal)
     work.inert=reveal<.6
     const atWork=reveal>.5
-    const active=chapters.findIndex(chapter=>t<chapter.until)
+    const chapter=chapters.findIndex(chapter=>t<chapter.until)
+    const active=chapter<0?chapters.length:chapter
     ticks.forEach((tick,i)=>{
       if(i===active)tick.setAttribute('aria-current','step')
       else tick.removeAttribute('aria-current')
     })
-    if(skip.hash!==(atWork?'#top':'#work')){
-      skip.href=atWork?'#top':'#work'
-      skip.textContent=atWork?'Back to top ↑':'Skip to work ↓'
+    if(skip.hash!==(atWork?'#top':'#home')){
+      skip.href=atWork?'#top':'#home'
+      skip.textContent=atWork?'Back to top ↑':'Skip to home ↓'
     }
-    articles.forEach((el,i)=>{
-      const opacity=weights[i]
+    ;[benchCopy,...articles].forEach((el,i)=>{
+      const opacity=i?weights[i-1]:atBench
       el.style.opacity=String(opacity)
       el.style.transform='translateY('+((desk?-50:0)+6*(1-opacity))+'%)'
       el.inert=opacity<.5
@@ -166,20 +255,18 @@ export function mount(host:HTMLDivElement){
     const target=anchors.find(({mark})=>mark===document.activeElement)
     if(target&&!target.el.inert)target.el.focus({preventScroll:true})
   }
-  function draw(t:number,time:number){
+  function draw(scroll:number,time:number){
+    const {t,bench:progress,fit,mount}=clock(scroll)
     const ease=(a:number,b:number)=>smoothstep(t,a,b)
-    const exit=ease(1,1.104),show=ease(1.076,end)
+    const exit=ease(leave,leave+.104),show=ease(leave+.31,end)
+    const homeward=ease(leave+.05,leave+.13)
     traffic.update(time+4.7,serve.checked)
-    if((t>=1)!==onCampus){
-      onCampus=t>=1
-      projects.select(0,true)
+    if((t>=leave)!==onCampus){
+      onCampus=t>=leave
+      projects.select(0)
     }
-    const {mix,far,overhead}=projects.update(time,reduced.matches)
-    if(mix[1] || mix[2]){
-      instruments??=makeInstruments(scene)
-      instruments(time,noise.valueAsNumber/100,events.checked)
-    }
-    openRoofs(show*(mix[1]+mix[2]),show*mix[3])
+    const home=projects.update(time,reduced.matches,onCampus)
+    openRoofs(0,show)
     const weights=scenes.map((p,i)=>ease(p-(i ? .135 : .105),p-.014)*(i===2?1-exit:1-ease(p+.042,p+.184)))
     const [garage,radio,campus]=weights
     const focus=garage+radio+campus
@@ -188,68 +275,117 @@ export function mount(host:HTMLDivElement){
     const exterior=captions[1]+ease(.72,.794)*(1-ease(.855,.94))
     const shot=opening(t,desk,w,h,b,a)
     const enter=shot.enter
-    const segment=t<.31?0:t<.49?1:t<.65?2:t<.855?3:4
+    const segment=t<.31?0:t<.408?1:t<.49?2:t<.65?3:t<.855?4:t<leave+.06?5:6
+    const hall=ease(.415,.446)*(1-ease(.5,.531))
     const curve=routes[segment]
-    const u=[.34*ease(.06,.186)+.66*ease(.14,.253),ease(.31,.42),ease(.49,.592),ease(.65,.795),ease(.855,.94)][segment]
-    route.visible=t<.25
+    const u=[.34*ease(.06,.186)+.66*ease(.14,.253),ease(.31,.406),ease(.408,.45),ease(.49,.592),ease(.65,.795),ease(.855,.94),.12*ease(leave+.06,leave+.12)+.88*ease(leave+.09,leave+.33)][segment]
+    route.visible=t<.25&&progress===0
     const foot=curve.getPointAt(u)
     const tangent=curve.getTangentAt(u)
+    // The bench borrows the walk between the workshop door and the scooter.
+    const stay=T.MathUtils.smoothstep(progress,0,.15),depart=ease(pause.at,ride.at)
+    const away=progress>0&&t<=ride.at
+    const hold=ease(.208,ride.at)
+    // The shot swings straight from the bench to the bike, so the bench keeps its hold until the bike has it.
+    const riding=hold*(1-ease(.302,.352))
+    const staged=t<ride.at?T.MathUtils.smoothstep(progress,.02,.15):0
+    const demo=bench.update(time,progress,fit===1,held,staged*(1-hold))
+    canPlay=playing(progress);isRunning=demo.open
+    const settled=T.MathUtils.smoothstep(stay,.86,1)*(1-T.MathUtils.smoothstep(depart,0,.16))
+    if(away){
+      const way=depart?toScooter:toBench,k=depart||stay
+      foot.copy(way.getPointAt(k));tangent.copy(way.getTangentAt(k))
+      foot.x+=(benchAt.x+demo.x-(benchAt.x-.5))*settled
+    }
     // Each entrance has a low threshold. Keep the feet and the contact shadow on the floor.
     if(foot.x<-7 && foot.z>9)foot.y+=.26*(1-smoothstep(foot.z,14.28,14.82))
     if(foot.x<-7 && foot.z<0)foot.y+=.28*(1-smoothstep(foot.z,-5.25,-4.8))
-    if(foot.x>2)foot.y+=.32*(1-smoothstep(foot.z,-3.35,-2.8))
-    const walking=smoothstep(u,0,.08)*(1-smoothstep(u,.92,1))
-    const shots=[ease(.215,.261)*(1-ease(.298,.358)),ease(.552,.601)*(1-ease(.637,.704)),ease(.89,.943)*(1-ease(1,1.067))]
-    const [bay,lab,track]=shots
-    const inside=bay+lab+track
+    if(foot.x>2&&foot.z>-16)foot.y+=.32*(1-smoothstep(foot.z,-3.1,-2.1))
+    const stroll=away?depart||stay:u
+    const walking=Math.max(smoothstep(stroll,0,.08)*(1-smoothstep(stroll,.92,1)),settled*Math.abs(demo.moving))
+    const shots=[ease(.215,.261)*(1-ease(.298,.358)),ease(.552,.601)*(1-ease(.637,.704)),ease(.89,.943)*(1-ease(leave,leave+.067))]
+    const [bay,probe,track]=shots
+    const inside=bay+probe+track
     // Walk up to an establishing view, then push through the open bay to the workbench.
-    const targets=[v(-15,2.2,12).lerp(v(-14.86,1.74,12.3),bay),v(-15,2.8,-6).lerp(v(-15.92,1.83,-6.2),lab),v(12,3,3).lerp(v(9.38,1.65,-6.23),track)]
+    const targets=[v(-15,2.2,12).lerp(v(-14.86,1.74,12.3),bay),v(-15,2.8,-6).lerp(v(-15.92,1.83,-6.2),probe),v(12,3,3).lerp(v(9.2,1.5,-6.5),track)]
     const center=v(1,4,-5).lerp(foot.clone().add(v(0,2,0)),enter*.4)
     center.multiplyScalar(1-focus)
     targets.forEach((p,i)=>center.addScaledVector(p,weights[i]))
-    center.lerp(v(9,2.75,-3.4),exterior)
+    center.lerp(v(9.4,2.95,-3.4),exterior)
+    center.lerp(v(9.1,2.5,-9.4),hall)
     const wide=Math.min(w/96,h/70)
     const detail=Math.min(w/(desk?25:20-8*garage),h/(desk?16:36-14*garage))
-    const close=Math.min(w/(desk?11+1.4*track-1.75*lab:6.4+1.7*track-.55*lab),h/(desk?7-lab:11.5))
-    // Pull up through the lab frontage, then settle beside the test track.
-    // The other two instruments are one storey above the rear boulevard.
-    const follow=v(14.5,2.45,12).lerp(traffic.position,desk?.24:.34)
-    const destinationCenter=follow.multiplyScalar(mix[0])
-      .addScaledVector(v(-17,7.35,-26.6),mix[1]).addScaledVector(v(-8,7.35,-26.6),mix[2])
-      .addScaledVector(v(4.7,15.63,-30.7),mix[3])
-    center.lerp(destinationCenter,show)
+    const close=Math.min(w/(desk?11-.9*track-1.75*probe:6.4+1.7*track-.55*probe),h/(desk?7-probe:11.5))
+    // Walk home with mini-me, then rise from the front door to the rooftop studio.
+    center.lerp(foot.clone().add(v(0,2,0)),homeward)
+    center.lerp(v(4.7,15.63,-30.7),show)
     const heroUnit=Math.min(slot.width/95,slot.height/53)
     const walkUnit=lerp(wide,Math.min(w/(desk?54:28),h/38),ease(.305,.395)*(1-ease(.84,.92)))
     const storyUnit=lerp(heroUnit,lerp(walkUnit,lerp(detail,close,inside),focus),enter)
-    const circuitUnit=Math.min(w/(desk?46:29),h/(desk?29:53))
-    const scopeUnit=Math.min(w/(desk?12.8:7.5),h/(desk?9:16))*(1+.14*mix[3])
-    const flyover=far?wide*1.25:scopeUnit*.62
-    const workUnit=lerp(lerp(scopeUnit,circuitUnit,mix[0]),flyover,overhead)
+    const scopeUnit=Math.min(w/(desk?12.8:7.5),h/(desk?9:16))*1.14
     const streetUnit=Math.min(w/(desk?shot.width:shot.width*.6),h/(desk?shot.height:shot.height*1.45))
     const approach=lerp(heroUnit,streetUnit,enter)
     const arrival=ease(desk?.16:.177,.22)
     const openingUnit=lerp(approach,Math.max(approach,storyUnit),arrival)
-    const baseUnit=lerp(lerp(openingUnit,storyUnit,ease(.221,.26)),workUnit,show)
-    const unit=lerp(baseUnit,Math.min(w/(desk?19:12.7),h/13),exterior)
+    const baseUnit=lerp(lerp(lerp(openingUnit,storyUnit,ease(.221,.26)),Math.min(w/(desk?34:19),h/24),homeward),scopeUnit,show)
+    const outside=lerp(baseUnit,Math.min(w/(desk?19:12.7),h/13),exterior)
+    let unit=lerp(outside,Math.min(w/(desk?14.5:8.6),h/(desk?8.6:13)),hall)
     const framing=lerp(focus,1,exterior)
-    const sx=lerp(slot.left+slot.width/2,w*(.5+(desk?.167:0)*framing),enter)+show*w*(desk?.177:0)
-    const sy=lerp(lerp(slot.top+slot.height/2,h*(.5-(desk?0:.15)*framing),enter),h*(desk?.46:.28),show)
+    let sx=lerp(slot.left+slot.width/2,w*(.5+(desk?.167:0)*framing),enter)+show*w*(desk?.177:0)
+    let sy=lerp(lerp(slot.top+slot.height/2,h*(.5-(desk?0:.15)*framing),enter),h*(desk?.46:.28),show)
     const storyYaw=-.34+.63*ease(.09,.20)-.56*ease(.31,.58)+.56*ease(.64,.94)-.06*ease(.94,1)
-    const baseYaw=lerp(lerp(lerp(-.34,shot.yaw,enter),storyYaw,arrival),.15-.46*mix[0]-.27*mix[3],show)
-    const storyTilt=lerp(lerp(.37,.63,enter)-garage*.43-radio*.043-campus*.18,.105+.105*track,inside)
-    const baseTilt=lerp(lerp(lerp(.37,shot.tilt,enter),lerp(.2,storyTilt,ease(.211,.252)),arrival),lerp(.20+.43*mix[0]-.02*mix[3],.89,overhead),show)
-    const yaw=lerp(baseYaw,.52,exterior)
-    const tilt=lerp(baseTilt,.18,exterior)
+    // Swing round to the avenue side on the way, so the towers never hide the front door.
+    const baseYaw=lerp(lerp(lerp(lerp(-.34,shot.yaw,enter),storyYaw,arrival),-.2-.65*ease(leave+.12,leave+.24),homeward),-.12,show)
+    const storyTilt=lerp(lerp(.37,.63,enter)-garage*.43-radio*.043-campus*.18,.105+.29*track,inside)
+    const baseTilt=lerp(lerp(lerp(lerp(.37,shot.tilt,enter),lerp(.2,storyTilt,ease(.211,.252)),arrival),.84,homeward),.18,show)
+    let yaw=lerp(lerp(baseYaw,.52,exterior),.2,hall)
+    let tilt=lerp(lerp(baseTilt,.18,exterior),.2,hall)
     // Keep the full front frame of the entrance in view when passing under the roof.
     const foreground=Math.max(98*smoothstep(radio,.55,.82),102.65*ease(.361,.401)*(1-ease(.499,.53)),102.65*ease(.74,.794)*(1-ease(.923,.943)))
     camera.near=lerp(Math.max(.1,foreground),102.9+1.2*track,smoothstep(inside,.08,.61))
-    camera.near=lerp(camera.near,101,show*smoothstep(1-mix[0],.75,.99)*(1-smoothstep(overhead,.01,.53)))
+    camera.near=lerp(camera.near,102.3,hall)
+    camera.near=lerp(camera.near,101,smoothstep(show,.75,.99))
+    const sit=T.MathUtils.smoothstep(mount,0,.3)*(1-ease(.296,.322))
+    const touch=T.MathUtils.smoothstep(mount,.42,.68)*(1-ease(.284,.298))
+    const {unlock,rise}=lock(time,ease(.246,.262)*(1-ease(.31,.325)),touch,stand.checked,workings.open&&riding>.5)
+    // Look down on the bench from the open bay, cutting away the door frame in front of it.
+    const over=(from:number,to:number)=>lerp(from,to,staged)
+    center.lerp(v(benchAt.x,desk?1.62:1.72,11.25),staged)
+    unit=over(unit,Math.min(w/(desk?7.5:4.1),h/(desk?4.7:8.4)))
+    sx=over(sx,w*(desk?.68:.5));sy=over(sy,h*(desk?.49:.33))
+    yaw=over(yaw,-.1);tilt=over(tilt,.56)
+    camera.near=over(camera.near,104)
+    // Watch him climb on from the side, then rise in front of the handlebar to look down at the sensor.
+    // While the control unit is out, stay at the side, where there is room for it.
+    const above=T.MathUtils.smoothstep(mount,.3,.58)*(1-ease(.284,.31))*(1-rise)
+    const ridden=(from:number,side:number,top:number)=>lerp(from,lerp(side,top,above),riding)
+    const focusPoint=v(lerp(-15.4,-15.9,rise),2.02,12).lerp(v(sensor.x-.2,desk?2.5:2.45,sensor.z+.08),above)
+    // Lean in while he fits the lock under the cap.
+    const near=T.MathUtils.smoothstep(fit,0,.25)*(1-T.MathUtils.smoothstep(fit,.8,1))
+    focusPoint.lerp(v(lockSpot.x-.25,lockSpot.y+.35,lockSpot.z),.75*near)
+    center.lerp(focusPoint,riding)
+    unit=ridden(unit,Math.min(w/(desk?6:lerp(3,4.2,rise)),h/(desk?4.1:lerp(7,8.6,rise))),Math.min(w/(desk?3.9:2.1),h/(desk?2.6:4.6)))
+    sx=ridden(sx,w*(desk?.69:.5),w*(desk?.7:.5));sy=ridden(sy,h*(desk?.5:.31),h*(desk?.52:.32))
+    unit*=1+.32*near
+    yaw=ridden(yaw,.12,1.12);tilt=ridden(tilt,.16,.86)
+    camera.near=ridden(camera.near,104,104.5)
     camera.position.copy(center).add(v(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(106))
     camera.lookAt(center)
     Object.assign(camera,{left:-sx/unit,right:(w-sx)/unit,top:sy/unit,bottom:-(h-sy)/unit})
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    // The lift is quick: once the front door closes, mini-me is upstairs.
+    const me=show>.3?home.me():undefined
+    if(me)foot.copy(me.foot)
     const model=avatar.root
+    const {left,right,top,bottom}=camera
     model.position.copy(shot.place(camera,foot,unit))
+    const own=Math.max(staged,riding)
+    if(own>0){
+      // The opening shifts the view to follow his walk. The workshop stops keep their own framing.
+      camera.left=lerp(camera.left,left,own);camera.right=lerp(camera.right,right,own)
+      camera.top=lerp(camera.top,top,own);camera.bottom=lerp(camera.bottom,bottom,own)
+      camera.updateProjectionMatrix()
+    }
     model.scale.setScalar(shot.size(unit))
     model.quaternion.copy(camera.quaternion)
     model.rotateY(.52)
@@ -258,34 +394,67 @@ export function mount(host:HTMLDivElement){
     const turn=smoothstep(u,.92,1)
     let heading=Math.atan2(lerp(Math.sin(direction),Math.sin(look),turn),lerp(Math.cos(direction),Math.cos(look),turn))
     if(segment>0&&u<.12){const from=headings[segment-1];heading=from+Math.atan2(Math.sin(heading-from),Math.cos(heading-from))*smoothstep(u,0,.12)}
+    if(settled>0){
+      const facing=demo.moving*Math.PI/2
+      heading=heading+Math.atan2(Math.sin(facing-heading),Math.cos(facing-heading))*settled
+    }
+    if(me)heading=me.heading
     model.quaternion.slerp(new T.Quaternion().setFromAxisAngle(v(0,1,0),heading),shot.land)
-    shadow.visible=shot.land===1
+    shadow.visible=shot.land===1&&sit<.05
     shadow.position.copy(foot);shadow.position.y=foot.y-.004
-    const tap=ease(.249,.266)*(1-ease(.298,.31))
     const inspect=ease(.588,.606)*(1-ease(.634,.65))
     const test=ease(.932,.949)*(1-ease(.961,.978))
-    const step=curve.getLength()*u*3.1
-    avatar.pose(time,shot.rise,shot.arc,shot.brace,step,walking,tap+test,inspect,bay,ease(.267,.282))
-    const unlock=stations(t,time,stand.checked,matches.checked,receivers.checked)
-    const state=unlock===1?'Motor unlocked':'Motor locked'
+    const step=me?me.stride:(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u)*3.1
+    const handle=settled*(1-Math.abs(demo.moving))*.62
+    saddle.rest()
+    avatar.pose(time,shot.rise,shot.arc,shot.brace,step,me?me.walking:walking,test+handle,inspect,0,0)
+    saddle.update(sit,touch,time)
+    const trip=T.MathUtils.clamp((t-pause.at)/(ride.at-pause.at),0,1)
+    const box=bench.deliver(trip,fit,saddle.chest(),model.quaternion)
+    if(progress===1&&fit<1)saddle.carry(box,T.MathUtils.smoothstep(trip,0,.14)*(1-T.MathUtils.smoothstep(fit,.66,.95)))
+    avatar.play(!!me?.batting,me?.swing??0)
+    stations(t)
+    lab.update(t,time)
+    campusDoor(t>.62,foot,track>.99)
+    traffic.root.visible=t>.62&&foot.z<-1.8&&foot.z>-16
+    const state=isOpen(unlock)?'Motor unlocked':'Motor locked'
     if(motor.value!==state)motor.value=state
+    if(demo.step!==listed){
+      listed=demo.step
+      steps.forEach((item,i)=>item.toggleAttribute('data-shown',i===listed))
+    }
+    const status=!canPlay?'':demo.closed?'Motor running':demo.open?'Finger authorised':demo.charge>0?'Reading finger…':'Locked'
+    if(battery.value!==status)battery.value=status
+    const action=demo.open?'Lock it again':'Hold to unlock'
+    if(unlockText.textContent!==action)unlockText.textContent=action
+    unlocker.style.setProperty('--charge',String(demo.open?0:demo.charge))
+    unlocker.parentElement!.toggleAttribute('data-ready',canPlay)
     illuminate(unlock)
-    if(t!==shown){updateUI(t,captions,Math.max(framing,show,...captions));shown=t}
+    if(scroll!==shown){
+      const atBench=T.MathUtils.smoothstep(progress,.07,.15)*(1-ease(pause.at,.216))
+      updateUI(t,captions,Math.max(framing*(1-staged),show,atBench,staged,riding,...captions),atBench)
+      shown=scroll
+    }
     renderer.render(scene,camera)
   }
   let worldTime=0,previous=0
   function loop(now:number){
     raf=requestAnimationFrame(loop)
     if(document.hidden)return
-    const raw=T.MathUtils.clamp(scrollY/range,0,1)*end
-    const progress=reduced.matches?(raw<.09?0:chapters.find(c=>raw<c.until)?.stop??end):raw
+    const seconds=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0
+    const page=T.MathUtils.clamp(scrollY/range,0,1)*pace.length
+    const raw=pace.toStory(reduced.matches?page:glide.follow(page,seconds))
+    // Reduced motion jumps between the stops.
+    const progress=!reduced.matches?raw:raw<.09?0:raw<pause.at+pause.length?stops[0]
+      :toScroll(chapters.find(c=>raw<toScroll(c.until))?.stop??end)
     if(reduced.matches&&progress===last&&!dirty)return
     last=progress;dirty=false
-    if(previous)worldTime+=Math.min(.1,Math.max(0,(now-previous)/1000))
+    worldTime+=seconds
     previous=now
     draw(progress,reduced.matches?0:worldTime)
   }
   stage.addEventListener('input',refresh)
+  workings.addEventListener('toggle',refresh)
   reduced.addEventListener('change',refresh)
   raf=requestAnimationFrame(loop)
   return ()=>{
@@ -293,6 +462,16 @@ export function mount(host:HTMLDivElement){
     observer.disconnect()
     reduced.removeEventListener('change',refresh)
     stage.removeEventListener('input',refresh)
+    stage.removeEventListener('pointerdown',hold)
+    stage.removeEventListener('pointermove',point)
+    for(const type of ['pointerup','pointercancel','blur'])removeEventListener(type,release)
+    unlocker.removeEventListener('click',tap)
+    unlocker.removeEventListener('contextmenu',quiet)
+    unlockText.textContent='Hold to unlock'
+    workings.removeEventListener('toggle',refresh)
+    stage.removeEventListener('click',choose)
+    stage.style.cursor=''
+    lab.dispose()
     projects.dispose()
     delete host.dataset.ready
     host.removeAttribute('style')

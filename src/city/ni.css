@@ -1,0 +1,26 @@
+.ni summary{display:flex;align-items:center;gap:.6em;width:fit-content;min-height:44px;cursor:pointer;list-style:none}
+.ni summary::-webkit-details-marker{display:none}
+.ni summary:after{content:"+";color:var(--highlight)}
+.ni[open] summary:after{content:"–"}
+.lab-steps{display:flex;gap:clamp(12px,1.5vw,24px)}
+.ni button{font:inherit;color:#c1c1c9;background:none;border:0;border-bottom:1px solid transparent;padding:8px 0;min-height:44px;cursor:pointer}
+.ni :is(summary:hover,button:hover,[aria-pressed=true]){color:var(--highlight)}
+.ni [aria-pressed=true]{border-color:var(--highlight)}
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:0 1.2em}
+.step[hidden]{display:none}
+.city-tour .chapter .step p{width:100%;margin:16px 0 6px}
+.ni .step button{color:#e6e6ea}
+.ni input[type=range]{width:min(14vw,195px)}
+/* The lab screen shows the same result, so this copy is only for screen readers. */
+.ni output{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Opening the lab swaps the summary for the steps. */
+.city-tour[data-ready] .chapter:has(.ni[open])>:is(p,.proof){display:none}
+@media(max-width:800px){
+ .ni button{font-size:15px}
+ .ni input[type=range]{width:32vw}
+}
+/* Without the scene, the steps read as plain paragraphs. */
+.city-tour:not([data-ready]) .ni{
+ & :is(button,.lab-steps,.demo){display:none}
+ & .step[hidden]{display:flex}
+}
