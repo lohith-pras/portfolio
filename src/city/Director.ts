@@ -121,6 +121,9 @@ export function mount(host:HTMLDivElement){
     light.position.set(x,y,z)
     scene.add(light)
   }
+  // On the letter he is far from the street lamps, so he brings a light of his own.
+  const lamp=new T.PointLight(0xffe2c4,0,1,0)
+  scene.add(lamp)
   const route=new T.Mesh(new T.TubeGeometry(routes[0],72,.043,6),new T.MeshBasicMaterial({color:0xff792d}))
   scene.add(route)
   const illuminate=lights(scene),key=makeKey(scene,renderer)
@@ -469,6 +472,10 @@ export function mount(host:HTMLDivElement){
     }
     model.scale.setScalar(shot.size(unit))
     model.quaternion.copy(camera.quaternion)
+    const size=model.scale.x
+    lamp.position.set(.9,2.1,2.6).multiplyScalar(size).applyQuaternion(camera.quaternion).add(model.position)
+    lamp.distance=7*size
+    lamp.intensity=2.6*(1-shot.land)
     model.rotateY(.52)
     const direction=Math.atan2(tangent.x,tangent.z)
     const look=headings[segment]
