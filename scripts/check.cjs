@@ -175,9 +175,9 @@ async function main() {
       ['desktop', { viewport: { width: 1440, height: 900 } }, async page => {
         await open(page)
         await ready(page)
-        await page.evaluate(() => scrollTo(0, innerHeight * .2))
-        await page.waitForFunction(() => document.querySelector('.city-tour').style.getPropertyValue('--intro') === '0')
-        // An ordinary click retries by scrolling, which hides an inert link.
+        await page.evaluate(() => scrollTo(0, innerHeight * .12))
+        await page.waitForFunction(() => Number(document.querySelector('.city-tour').style.getPropertyValue('--intro')) < .9)
+        // The button still works while it leaves with the name. An ordinary click retries by scrolling, which hides an inert link.
         await page.getByRole('link', { name: 'My story ↓' }).click({ force: true })
         await checkHash(page, '#bench')
         await active(page, '.bench')

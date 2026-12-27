@@ -68,12 +68,12 @@ export function makeAvatar(ready: () => void) {
   })
   const rig: Rig = { hips, upper, head, arms, legs }
 
-  function pose(time: number, seat: number, air: number, crouch: number, stride: number, walking: number,
+  function pose(time: number, lean: number, air: number, crouch: number, stride: number, walking: number,
     reach: number, inspect: number, workshop: number, glance: number) {
     const { lerp } = THREE.MathUtils
     const swing = Math.sin(stride)
     const breath = Math.sin(time * 2.8)
-    const gait = walking * (1 - seat) * (1 - air) * (1 - crouch)
+    const gait = walking * (1 - lean) * (1 - air) * (1 - crouch)
     let standingHeight = 0
 
     legs.forEach(({ thigh, knee, ankle }, index) => {
@@ -82,31 +82,35 @@ export function makeAvatar(ready: () => void) {
       const stance = (index === 0 ? -.19 : .19) * workshop
       const thighAngle = stance - .44 * step * gait - .75 * crouch - (.34 + index * .13) * air
       const kneeAngle = .75 * lift + 1.48 * crouch + (.57 - index * .19) * air
-      thigh.rotation.x = lerp(thighAngle, -1.47 + .04 * Math.sin(time * 2 + index), seat)
-      knee.rotation.x = lerp(kneeAngle, 1.54, seat)
+      // Leaning, he stands on his left leg and crosses the right one in front.
+      const crossed = index === 0 ? lean : 0
+      thigh.rotation.x = thighAngle - .3 * crossed
+      thigh.rotation.z = .3 * crossed
+      knee.rotation.x = kneeAngle + .42 * crossed
       ankle.rotation.y = (index === 0 ? -.12 : .24) * workshop
-      ankle.rotation.x = -thigh.rotation.x - knee.rotation.x + .28 * lift + .18 * air + .13 * seat
+      ankle.rotation.x = -thigh.rotation.x - knee.rotation.x + .28 * lift + .18 * air + .3 * crossed
+      ankle.rotation.z = -.17 * lean - .3 * crossed
       standingHeight = Math.max(standingHeight,
         thighLength * Math.cos(thighAngle) + shinLength * Math.cos(thighAngle + kneeAngle) + ankleHeight + .04)
     })
 
-    hips.position.y = lerp(standingHeight, .119, seat)
+    hips.position.y = standingHeight
     hips.position.z = -.083 * crouch
     upper.position.y = .008 * breath * (1 - air)
     upper.rotation.x = .26 * crouch + .09 * reach + .085 * gait - .1 * air
     upper.rotation.y = .095 * swing * gait + .08 * inspect
     upper.rotation.z = .07 * swing * gait + .025 * breath * (1 - gait) - .095 * reach
     head.rotation.x = .1 * reach - .15 * workshop * glance - .12 * air + .29 * inspect - .09 * crouch
-    head.rotation.y = -.35 * seat + workshop * (.27 + 1.03 * glance) + .085 * Math.sin(time * 1.5) * (1 - inspect)
-    head.rotation.z = -.11 * inspect - .08 * workshop + .026 * breath
+    head.rotation.y = -.2 * lean + workshop * (.27 + 1.03 * glance) + .085 * Math.sin(time * 1.5) * (1 - inspect)
+    head.rotation.z = -.12 * lean - .11 * inspect - .08 * workshop + .026 * breath
 
     arms.forEach(({ shoulder, elbow, hand }, index) => {
       const side = index === 0 ? -1 : 1
       shoulder.rotation.z = side * (.16 + .26 * air + .31 * crouch - .11 * inspect)
       shoulder.rotation.x = .48 * swing * side * gait - .54 * air - .48 * crouch
         - reach * (index === 0 ? 1.36 : .12) - inspect * (index === 1 ? .68 : .12)
-        - .32 * seat + .034 * breath * (1 - gait)
-      elbow.rotation.x = -.16 - .35 * seat - .55 * inspect - .32 * reach - .17 * gait
+        - .1 * lean + .034 * breath * (1 - gait)
+      elbow.rotation.x = -.16 - .3 * lean - .55 * inspect - .32 * reach - .17 * gait
       if (index === 0) {
         shoulder.rotation.y = -.27 * workshop
       } else {

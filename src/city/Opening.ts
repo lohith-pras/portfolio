@@ -1,25 +1,24 @@
 import {MathUtils,OrthographicCamera,Vector3} from 'three'
 
-const {lerp,smoothstep,clamp}=MathUtils
-export function opening(t:number,desk:boolean,w:number,h:number,button:DOMRect,letter:DOMRect){
+const {lerp,smoothstep}=MathUtils
+// How far he tips over to rest his shoulder on the name.
+export const tip=.17
+/** He leans on the end of the name, then walks off while the city grows and slides in under his feet. */
+export function opening(t:number,desk:boolean,w:number,h:number,name:DOMRect){
   const ease=(start:number,end:number)=>smoothstep(t,start,end)
-  const move=.46*ease(.009,.05)+.54*ease(.05,.161)
-  const flight=clamp((t-.009)/.036,0,1)
-  const land=ease(.009,.045)
-  const arc=Math.sin(flight*Math.PI)
-  const rise=1-ease(.004,.021)
-  const brace=.92*(ease(.043,.049)-ease(.049,.06))
-  const lead=button.left-(desk?35:24),floor=button.bottom-4
-  const x=letter.left+letter.width/2,y=letter.top+letter.height*.68
-  const pinX=lerp(lead,w*.42,ease(.06,.166))
-  const pinY=lerp(floor,h*(desk?.65:.57),ease(.06,.166))
-  const pixels=letter.height*(desk?.75:.87)
-  const blend=ease(.008,.045)*(1-ease(.166,.222))
+  const move=.62*ease(.014,.075)+.38*ease(.05,.161)
+  const land=ease(.012,.03)
+  const lean=1-ease(.004,.016)
+  // Pixels per metre of him, and where his feet are: the shoulder touches the last letter.
+  const pixels=name.height*.6
+  const x=name.left+pixels*.44,y=name.bottom
+  const pinX=lerp(x,w*.42,ease(.03,.166))
+  const pinY=lerp(y,h*(desk?.65:.57),ease(.02,.15))
+  const blend=ease(.006,.027)*(1-ease(.166,.222))
 
   function place(camera:OrthographicCamera,foot:Vector3,unit:number){
     const projected=foot.clone().project(camera)
-    // Project the real sidewalk onto the landing mark beside the button.
-    // Keep it there until both feet are down, then track the walk to the door.
+    // Slide the real sidewalk under his feet, and keep it there until he is on his way to the door.
     const safety=ease(.12,.16)*(1-ease(.222,.252))
     if(blend>0||safety>0){
       const startX=(projected.x+1)*w/2
@@ -33,18 +32,20 @@ export function opening(t:number,desk:boolean,w:number,h:number,button:DOMRect,l
       projected.copy(foot).project(camera)
     }
     if(land===1)return foot
-    const px=lerp(x,lead,flight)+Math.min(w*.046,56)*arc
-    const py=lerp(y,floor,flight*flight)-Math.min(74,h*.085)*4*flight*(1-flight)
+    // Until then he walks in front of the city, on the line of the name.
+    const px=lerp(pinX,(projected.x+1)*w/2,land),py=lerp(pinY,(1-projected.y)*h/2,land)
     return new Vector3(px/w*2-1,1-py/h*2,projected.z).unproject(camera)
-      .addScaledVector(camera.getWorldDirection(new Vector3()),-60*(1-land)-16*arc)
+      .addScaledVector(camera.getWorldDirection(new Vector3()),-60*(1-land))
   }
   return {
-    place,land,arc,rise,brace,
+    place,land,lean,
+    /** Turns from the reader to the city. */
+    turn:ease(.01,.022),
+    /** Walking before the route itself moves him, and the metres he covers. */
+    walking:ease(.014,.024)*(1-ease(.1,.125)),steps:7*Math.min(1,Math.max(0,(t-.014)/.1)),
     enter:move,
     yaw:-.18,tilt:.33,width:desk?26:20,height:17,
-    size(unit:number){
-      const scale=Math.max(1.28,(desk?25:23)/unit)
-      return lerp(pixels/unit,scale,land)*(1+.08*arc)
-    }
+    // He keeps his size on screen while the city catches up with him.
+    size:(unit:number)=>lerp(pixels/unit,Math.max(1.28,(desk?25:23)/unit),ease(.045,.12))
   }
 }

@@ -80,7 +80,7 @@ export default function Hero(){
       </div>
       <div className="atlas" aria-hidden/>
     </section>
-    <canvas className="world" aria-label="Mini Lohith jumps from the L, lands by My story and walks through the workshop, test lab and university, then goes home."/>
+    <canvas className="world" aria-label="Mini Lohith leans on the name, then walks into the city and through the workshop, test lab and university, then goes home."/>
     <div className="tour-links" inert><a href="#top">ltp.</a><div className="tour-controls">
       <ol aria-label="Story progress">{chapters.map(({id,company,place})=><li key={id}>
         <a href={'#'+id} aria-label={company+' · '+place} title={company+' · '+place}/>

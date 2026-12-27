@@ -7,7 +7,7 @@
 .heroes .hello{width:46%;padding-top:5vw;z-index:1}
 .heroes h1{font-size:3.85vw;line-height:1.1;margin:0;letter-spacing:-.045em}
 .heroes .first{display:block;position:relative;font-size:12vw;letter-spacing:-.045em;line-height:1}
-.heroes .perch{position:absolute;left:-.162em;top:-.367em;width:.58em;height:.73em;pointer-events:none}
+.heroes .perch{position:absolute;width:.4em;height:.846em;pointer-events:none}
 .heroes p{margin:26px 0 30px;max-width:38ch;font:400 clamp(17px,1.45vw,23px)/1.5 system-ui;color:#385365}
 .heroes .routes{justify-content:flex-start;flex-wrap:wrap}
 .heroes .routes a:first-child{border-radius:30px;color:white;background:#103849;padding:14px 24px}

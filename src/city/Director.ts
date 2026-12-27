@@ -10,7 +10,7 @@ import {beside,makeRide,sensor} from './Ride'
 import {makeLife} from './Life'
 import type {ActName,Scene} from './Life'
 import {benchAt,makeBench,playing} from './Bench'
-import {opening} from './Opening'
+import {opening,tip} from './Opening'
 import {makeAvatar} from './Avatar'
 import {gait} from './Model'
 import {makeTraffic} from './Traffic'
@@ -74,9 +74,9 @@ const toBench=path([[-13.98,15.35],[-12.8,14.6],[-12.65,12.4],[-12.1,10.75],[ben
 const toScooter=path([[benchAt.x-.5,10.62],[-11.95,10.75],[-12.6,12],[-13.3,13.15],[beside.x,beside.z]])
 const headings=[-1.31,-2.9,-2.65,-.87,-2.9,-1.51,Math.PI]
 const scenes=[.27,.61,.95]
-// The jump from the L and each stop get extra scrolling, in the tour's scroll units.
+// The walk into the city and each stop get extra scrolling, in the tour's scroll units.
 const pace=makePace(total,[
-  [.02,.05,.3],
+  [.015,.06,.5],
   [pause.at+pause.length*.7,pause.at+pause.length*.92,.8],
   [pause.length+ride.at+ride.length*.78,toScroll(chapters[0].fade[2]),.8],
   ...chapters.slice(1).map(({fade:[,from,to]})=>[toScroll(from),toScroll(to),1.1] as const)
@@ -84,7 +84,7 @@ const pace=makePace(total,[
 // What he does on his own while nothing else happens.
 type Place='letter'|'air'|'street'|'bench'|'saddle'|'lecture'|'lab'|'table'|'studio'|'crease'
 const habits:Record<Place,Scene['habits']>={
-  letter:['glance','glasses','stretch','think'],air:[],street:['glance'],bench:['glance','nod'],saddle:['glance'],
+  letter:['glance','nod'],air:[],street:['glance'],bench:['glance','nod'],saddle:['glance'],
   lecture:['glance','think','glasses'],lab:['glance','nod'],table:['glance','think','glasses'],
   studio:['glance','glasses','stretch','think'],crease:['glance']
 }
@@ -137,7 +137,6 @@ export function mount(host:HTMLDivElement){
   scene.add(shadow)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   for(const part of [city,landscape,traffic.circuit])weather(part)
-  const link=stage.querySelector<HTMLAnchorElement>('.routes a')!
   const intro=stage.querySelectorAll<HTMLElement>('header,.hello h1,.hello p,.routes a')
   const nav=stage.querySelector<HTMLElement>('.tour-links')!
   const ticks=stage.querySelectorAll<HTMLElement>('.tour-controls a')
@@ -220,8 +219,18 @@ export function mount(host:HTMLDivElement){
     const {left,top}=stage.getBoundingClientRect()
     return projects.pick(camera,event.clientX-left,event.clientY-top,w,h)
   }
+  // At the name he waves when the pointer reaches him. If it stays, or he is tapped, he then walks into the city.
+  let leansNow=false,overHim=false,invited=0,setOff:{from:number,began:number}|undefined
+  function invite(tapped:boolean){
+    if(!life.busy())life.play('wave')
+    invited=tapped?2:Math.max(invited,1)
+  }
+  const stay=()=>{setOff=undefined;invited=0}
+  for(const type of ['wheel','touchstart','keydown','pointerdown'])addEventListener(type,stay,{passive:true})
   const point=(event:PointerEvent)=>{
     const over=onHim(event)
+    if(over&&!overHim&&leansNow&&event.pointerType!=='touch')invite(false)
+    overHim=over
     const {left,top}=stage.getBoundingClientRect()
     life.point((event.clientX-left)/w*2-1,1-(event.clientY-top)/h*2,over)
     // A touch screen has no cursor, and would flash the whole stage on the next tap.
@@ -231,13 +240,16 @@ export function mount(host:HTMLDivElement){
   const choose=(event:MouseEvent)=>{
     const object=hovered(event)
     if(object>=0)projects.select(object)
-    else if(onHim(event)&&!onSensor(event))life.tap()
+    else if(onHim(event)&&!onSensor(event)){
+      if(leansNow)invite(true)
+      else life.tap()
+    }
   }
   stage.addEventListener('pointermove',point)
   stage.addEventListener('click',choose)
   function refresh(){dirty=true}
   let w=0,h=0,range=0,desk=true
-  let a:DOMRect,b:DOMRect,slot:DOMRect
+  let name:DOMRect,slot:DOMRect
   const glide=makeGlide()
   // The extra 1.42 screens match the range below.
   host.style.height=(pace.length+1.42)*100+'svh'
@@ -257,7 +269,8 @@ export function mount(host:HTMLDivElement){
     renderer.setPixelRatio(Math.min(devicePixelRatio,desk?1.45:1.65,Math.sqrt(2300000/(w*h))))
     renderer.setSize(w,h,false)
     picture.resize()
-    a=perch.getBoundingClientRect();b=link.getBoundingClientRect();slot=atlas.getBoundingClientRect()
+    host.style.setProperty('--off','0')
+    name=perch.getBoundingClientRect();slot=atlas.getBoundingClientRect()
     glide.snap();shown=-1;dirty=true
   }
   const observer=new ResizeObserver(resize)
@@ -266,13 +279,12 @@ export function mount(host:HTMLDivElement){
   // The static document and sticky scene have different heights.
   if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
   function updateUI(t:number,weights:number[],focus:number,atBench:number){
-    const fade=1-smoothstep(t,.009,.019)
+    const fade=1-smoothstep(t,.007,.019)
     host.style.setProperty('--intro',String(fade))
-    const farewell=smoothstep(t,.056,.068)
-    host.style.setProperty('--button',String(1-farewell))
+    host.style.setProperty('--off',String(smoothstep(t,.01,.05)))
     host.style.setProperty('--tour',String(smoothstep(t,.094,.125)))
     host.style.setProperty('--focus',String(focus))
-    intro.forEach(el=>el.inert=el===link?farewell===1:fade===0)
+    intro.forEach(el=>el.inert=fade===0)
     nav.inert=t<.11
     const reveal=smoothstep(t,leave+.39,leave+.435)
     work.style.opacity=String(reveal)
@@ -340,7 +352,7 @@ export function mount(host:HTMLDivElement){
     const captions=chapters.map(({fade:[a,b,c,d]})=>ease(a,b)*(1-ease(c,d)))
     // Both visits settle on the same ground-floor window before the lab opens.
     const exterior=captions[1]+ease(.72,.794)*(1-ease(.855,.94))
-    const shot=opening(t,desk,w,h,b,a)
+    const shot=opening(t,desk,w,h,name)
     const enter=shot.enter
     const segment=t<.31?0:t<.408?1:t<.49?2:t<.65?3:t<.855?4:t<leave+.06?5:6
     const hall=ease(.415,.446)*(1-ease(.5,.531))
@@ -448,15 +460,16 @@ export function mount(host:HTMLDivElement){
     // It reads where he stood in the last frame, so it has to run before he is placed again.
     const trip=T.MathUtils.clamp((t-pause.at)/(ride.at-pause.at),0,1)
     const carrying=progress===1&&fit<1?T.MathUtils.smoothstep(trip,0,.14):0
-    const landed=ease(.056,.07),seated=shot.rise===1
-    const place:Place=seated?'letter':landed<1?'air':me?(me.selected===1?'crease':'studio'):staged>.5?'bench':sit>.05?'saddle':
+    const landed=ease(.056,.07),leaning=shot.lean===1
+    const place:Place=leaning?'letter':landed<1?'air':me?(me.selected===1?'crease':'studio'):staged>.5?'bench':sit>.05?'saddle':
       hall>.5?'lecture':probe>.5?'lab':track>.5?'table':'street'
     react(place,demo.open,home.call(),t)
+    leansNow=leaning
     const alive=reduced.matches?undefined:life.update({
       time,camera,walking:me?me.walking:walking,
-      body:(seated?1:landed)*(1-Math.min(1,sit*4))*(1-carrying)*(me?.batting&&me.playing?0:1),
-      head:(seated?1:landed)*(1-.7*touch),
-      turns:!seated&&place!=='bench'&&!(me?.batting&&me.playing),left:seated,
+      body:(leaning?1:landed)*(1-Math.min(1,sit*4))*(1-carrying)*(me?.batting&&me.playing?0:1),
+      head:(leaning?1:landed)*(1-.7*touch),
+      turns:!leaning&&place!=='bench'&&!(me?.batting&&me.playing),left:leaning,
       focus:place==='bench'?(demo.closed?bench.motor:bench.press):place==='table'?traffic.car.getWorldPosition(watched):me?.focus,
       habits:habits[place]
     })
@@ -475,8 +488,9 @@ export function mount(host:HTMLDivElement){
     const size=model.scale.x
     lamp.position.set(.9,2.1,2.6).multiplyScalar(size).applyQuaternion(camera.quaternion).add(model.position)
     lamp.distance=7*size
-    lamp.intensity=2.6*(1-shot.land)
-    model.rotateY(.52)
+    lamp.intensity=2.6*(1-ease(.05,.12))
+    model.rotateY(lerp(.3,1.35,shot.turn))
+    model.rotateZ(tip*shot.lean)
     const direction=Math.atan2(tangent.x,tangent.z)
     const look=headings[segment]
     const turn=smoothstep(u,.92,1)
@@ -490,21 +504,21 @@ export function mount(host:HTMLDivElement){
     if(alive)heading+=.96*Math.atan2(Math.sin(alive.viewer-heading),Math.cos(alive.viewer-heading))*alive.turn
     model.quaternion.slerp(new T.Quaternion().setFromAxisAngle(v(0,1,0),heading),shot.land)
     shadow.visible=shot.land===1&&sit<.05
-    shadow.position.copy(foot);shadow.position.y=foot.y-.004
+    shadow.scale.setScalar(size/1.28);shadow.position.copy(foot);shadow.position.y=foot.y-.004
     const inspect=ease(.588,.606)*(1-ease(.634,.65))
     const test=ease(.932,.949)*(1-ease(.961,.978))
-    const step=me?me.stride:(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u)*gait
+    const step=me?me.stride:(shot.steps+(away?(depart?toScooter:toBench).getLength()*stroll+demo.x*settled:curve.getLength()*u))*gait
     const handle=settled*(1-Math.abs(demo.moving))*.62
     saddle.rest()
-    const stepped=step+(alive?.turn??0)*9,strolling=Math.max(me?me.walking:walking,alive?.shuffle??0)
-    avatar.pose(time,shot.rise,shot.arc+(alive?.air??0),shot.brace+(alive?.crouch??0),stepped,strolling,test+handle,inspect,0,0)
+    const stepped=step+(alive?.turn??0)*9,strolling=Math.max(me?me.walking:walking,shot.walking,alive?.shuffle??0)
+    avatar.pose(time,shot.lean,alive?.air??0,alive?.crouch??0,stepped,strolling,test+handle,inspect,0,0)
     saddle.update(sit,touch,time)
     const box=bench.deliver(trip,fit,saddle.chest(),model.quaternion)
     if(progress===1&&fit<1)saddle.carry(box,T.MathUtils.smoothstep(trip,0,.14)*(1-T.MathUtils.smoothstep(fit,.66,.95)))
     avatar.play(!!me?.batting,me?.swing??0)
     if(alive)life.apply()
     const hands=alive?life.hands():[0,0],both=test+handle
-    avatar.model.update(stepped,strolling*(1-carrying)*shot.land,[Math.max(hands[0],both),Math.max(hands[1],both,inspect)])
+    avatar.model.update(stepped,strolling*(1-carrying),[Math.max(hands[0],both),Math.max(hands[1],both,inspect)])
     stations(t)
     lab.update(t,time)
     campusDoor(t>.62,foot,track>.99,time,ease(.424,.45),Math.max(1.6,unit*renderer.getPixelRatio()/62))
@@ -537,6 +551,15 @@ export function mount(host:HTMLDivElement){
     raf=requestAnimationFrame(loop)
     if(document.hidden)return
     const seconds=previous?Math.min(.1,Math.max(0,(now-previous)/1000)):0
+    if(invited&&!life.busy()){
+      if(leansNow&&(overHim||invited===2))setOff={from:scrollY,began:now}
+      invited=0
+    }
+    if(setOff){
+      const k=Math.min(1,(now-setOff.began)/5200)
+      scrollTo(0,lerp(setOff.from,range*pace.toPage(.17)/pace.length,smoothstep(k,0,1)))
+      if(k===1)setOff=undefined
+    }
     const page=T.MathUtils.clamp(scrollY/range,0,1)*pace.length
     const raw=pace.toStory(reduced.matches?page:glide.follow(page,seconds))
     // Reduced motion jumps between the stops.
@@ -561,6 +584,7 @@ export function mount(host:HTMLDivElement){
     stage.removeEventListener('pointerdown',hold)
     stage.removeEventListener('pointermove',point)
     for(const type of ['pointerup','pointercancel','blur'])removeEventListener(type,release)
+    for(const type of ['wheel','touchstart','keydown','pointerdown'])removeEventListener(type,stay)
     unlocker.removeEventListener('click',tap)
     unlocker.removeEventListener('contextmenu',quiet)
     unlockText.textContent='Hold to unlock'
